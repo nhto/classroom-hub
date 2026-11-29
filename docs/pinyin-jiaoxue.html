@@ -1,0 +1,3173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>拼音互動樂園 · 小一普通話拼音遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --ink:#26314a;
+    --ink-soft:#5a6785;
+    --paper:#ffffff;
+    --line:#e6ebf5;
+    --brand:#ff7a45;
+    --brand-2:#ffb020;
+    --blue:#2f7bff;
+    --green:#22b573;
+    --red:#ff4d5e;
+    --purple:#8b5cf6;
+    --radius:24px;
+    --shadow:0 12px 30px rgba(38,49,74,.12);
+    --shadow-sm:0 6px 16px rgba(38,49,74,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    font-family:'PingFang TC','PingFang SC','HarmonyOS Sans SC','Microsoft JhengHei','Microsoft YaHei','Noto Sans CJK TC',sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,#fff7ec 0%,#eef5ff 48%,#f4eeff 100%);
+    min-height:100vh;
+    overflow-x:hidden;
+    font-size:17px;
+    line-height:1.6;
+  }
+  /* soft colour blobs background */
+  .bg-blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;}
+  .bg-blobs span{position:absolute;border-radius:50%;filter:blur(46px);opacity:.55;}
+  .bg-blobs span:nth-child(1){width:360px;height:360px;background:#ffd79a;top:-90px;left:-80px;}
+  .bg-blobs span:nth-child(2){width:320px;height:320px;background:#bcd8ff;top:38%;right:-110px;}
+  .bg-blobs span:nth-child(3){width:300px;height:300px;background:#e2ccff;bottom:-90px;left:24%;}
+  .bg-blobs span:nth-child(4){width:240px;height:240px;background:#c9f4dd;bottom:8%;right:16%;}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    display:flex;align-items:center;gap:12px;
+    padding:12px clamp(12px,3vw,32px);
+    background:rgba(255,255,255,.82);
+    backdrop-filter:blur(14px);
+    border-bottom:2px solid #fff;
+    box-shadow:0 6px 20px rgba(38,49,74,.06);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:clamp(18px,2.6vw,26px);letter-spacing:.5px;}
+  .brand .logo{
+    width:44px;height:44px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(140deg,var(--brand),var(--brand-2));
+    display:grid;place-items:center;font-size:24px;color:#fff;
+    box-shadow:0 6px 14px rgba(255,122,69,.4);
+  }
+  .topbar .spacer{flex:1 1 auto;}
+  .icon-btn{
+    border:none;cursor:pointer;background:#fff;color:var(--ink);
+    border-radius:14px;padding:9px 14px;font-size:16px;font-weight:700;
+    box-shadow:var(--shadow-sm);border:2px solid var(--line);
+    transition:transform .15s cubic-bezier(.2,.8,.2,1),background .15s;
+    font-family:inherit;
+  }
+  .icon-btn:hover{transform:translateY(-2px);}
+  .icon-btn:active{transform:scale(.95);}
+
+  main{max-width:1240px;margin:0 auto;padding:clamp(14px,2.4vw,30px) clamp(12px,3vw,32px) 70px;}
+  .screen{display:none;animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both;}
+  .screen.is-active{display:block;}
+  @keyframes fadeUp{from{opacity:.35;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+  /* ---------- hero / home ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#ffe2c4,#ffd0e4 45%,#d5e4ff);
+    border-radius:30px;padding:clamp(20px,3.4vw,40px);
+    box-shadow:var(--shadow);margin-bottom:26px;
+    border:3px solid #fff;
+  }
+  .hero h1{margin:0 0 6px;font-size:clamp(30px,5.6vw,64px);font-weight:900;letter-spacing:1px;color:#2a2740;}
+  .hero p{margin:0;font-size:clamp(15px,2.1vw,20px);color:#4a4660;font-weight:600;max-width:640px;}
+  .hero .hero-emoji{position:absolute;font-size:clamp(64px,12vw,132px);right:clamp(10px,3vw,40px);top:50%;transform:translateY(-50%);opacity:.95;filter:drop-shadow(0 8px 12px rgba(0,0,0,.12));}
+  .hero-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;}
+  .chip{background:rgba(255,255,255,.85);border-radius:999px;padding:6px 16px;font-weight:800;font-size:15px;box-shadow:var(--shadow-sm);color:#3a3550;}
+
+  .section-title{
+    display:flex;align-items:center;gap:12px;
+    font-size:clamp(20px,3vw,28px);font-weight:900;margin:26px 0 16px;color:#2a2740;
+  }
+  .section-title .bar{width:8px;height:30px;border-radius:6px;background:linear-gradient(var(--brand),var(--brand-2));}
+
+  /* ---------- lesson grid ---------- */
+  .lesson-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));}
+  .lesson-card{
+    position:relative;border:none;cursor:pointer;text-align:left;font-family:inherit;
+    border-radius:22px;padding:18px 18px 16px;color:#fff;
+    box-shadow:var(--shadow);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s;
+    overflow:hidden;min-height:150px;display:flex;flex-direction:column;gap:8px;
+  }
+  .lesson-card::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.18);right:-40px;top:-40px;}
+  .lesson-card:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 20px 34px rgba(38,49,74,.22);}
+  .lesson-card:active{transform:scale(.97);}
+  .lesson-card .lc-no{font-size:14px;font-weight:800;opacity:.92;letter-spacing:1px;}
+  .lesson-card .lc-py{font-size:clamp(22px,3.2vw,30px);font-weight:900;line-height:1.2;letter-spacing:.5px;word-break:break-word;}
+  .lesson-card .lc-tag{margin-top:auto;font-size:13px;font-weight:700;background:rgba(255,255,255,.28);border-radius:999px;padding:3px 12px;align-self:flex-start;}
+  .lesson-card .lc-emoji{position:absolute;right:12px;bottom:8px;font-size:42px;opacity:.9;}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    font-family:inherit;cursor:pointer;border:none;border-radius:16px;
+    padding:14px 22px;font-size:18px;font-weight:800;color:#fff;
+    background:linear-gradient(140deg,var(--brand),var(--brand-2));
+    box-shadow:0 8px 18px rgba(255,122,69,.36);
+    transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s,filter .15s;
+  }
+  .btn:hover{transform:translateY(-3px);filter:brightness(1.04);}
+  .btn:active{transform:scale(.95);}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm);border:2px solid var(--line);}
+  .btn.blue{background:linear-gradient(140deg,#4a94ff,#2f6bff);box-shadow:0 8px 18px rgba(47,123,255,.34);}
+  .btn.green{background:linear-gradient(140deg,#4ad295,#18a86a);box-shadow:0 8px 18px rgba(34,181,115,.34);}
+  .btn.purple{background:linear-gradient(140deg,#a97bff,#7c4dff);box-shadow:0 8px 18px rgba(139,92,246,.34);}
+
+  /* ---------- lesson detail ---------- */
+  .crumb{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  .lesson-head{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    border-radius:26px;padding:clamp(16px,2.6vw,26px);color:#fff;box-shadow:var(--shadow);
+    position:relative;overflow:hidden;margin-bottom:20px;
+  }
+  .lesson-head::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.16);right:-50px;top:-60px;}
+  .lesson-head .lh-no{font-size:16px;font-weight:800;opacity:.95;letter-spacing:1px;}
+  .lesson-head h2{margin:4px 0 0;font-size:clamp(24px,4vw,40px);font-weight:900;letter-spacing:1px;}
+  .lesson-head .lh-emoji{margin-left:auto;font-size:clamp(46px,8vw,84px);}
+
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .tab{
+    font-family:inherit;cursor:pointer;border:2px solid var(--line);background:#fff;
+    border-radius:999px;padding:10px 20px;font-size:16px;font-weight:800;color:var(--ink-soft);
+    transition:all .18s cubic-bezier(.2,.8,.2,1);box-shadow:var(--shadow-sm);
+  }
+  .tab[aria-pressed="true"]{background:linear-gradient(140deg,#ff8b5a,#ffb020);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(255,122,69,.32);}
+
+  .panel{display:none;animation:fadeUp .35s ease both;}
+  .panel.is-active{display:block;}
+
+  .card{background:#fff;border-radius:24px;padding:clamp(16px,2.4vw,26px);box-shadow:var(--shadow);border:2px solid #fff;}
+
+  .letter-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;}
+  .letter{background:linear-gradient(150deg,#fff,#f6f9ff);border-radius:20px;padding:14px 10px;min-width:132px;flex:1 1 132px;text-align:center;box-shadow:var(--shadow-sm);border:2px solid var(--line);}
+  .letter .big{font-family:'Georgia','Times New Roman',serif;font-size:clamp(44px,7vw,78px);font-weight:700;color:#2f7bff;line-height:1;}
+  .letter .tones{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+  .tone-pill{border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-size:clamp(18px,2.4vw,24px);font-weight:700;color:#3a3550;background:#fff;cursor:pointer;font-family:inherit;}
+  .tone-pill:hover{background:#eef5ff;border-color:#bcd8ff;}
+
+  .assoc-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+  .assoc{background:linear-gradient(160deg,#fff,#fbf7ff);border-radius:20px;padding:16px;text-align:center;box-shadow:var(--shadow-sm);border:2px solid var(--line);cursor:pointer;transition:transform .16s cubic-bezier(.2,.8,.2,1);}
+  .assoc:hover{transform:translateY(-4px) scale(1.02);}
+  .assoc:active{transform:scale(.96);}
+  .assoc .a-emoji{font-size:clamp(46px,6.2vw,74px);line-height:1;}
+  .assoc .a-py{font-size:clamp(22px,2.8vw,28px);font-weight:900;color:var(--brand);margin-top:8px;letter-spacing:1px;}
+  .assoc .a-han{font-size:clamp(17px,2.2vw,22px);font-weight:800;color:#3a3550;}
+
+  .tipbox{margin-top:16px;background:linear-gradient(150deg,#fff8e9,#fff);border:2px dashed #ffc978;border-radius:20px;padding:16px 20px;font-size:17px;font-weight:700;color:#7a5410;display:flex;gap:12px;align-items:flex-start;}
+  .tipbox .tip-emoji{font-size:30px;flex:0 0 auto;}
+
+  .song-line{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(12px,1.8vw,22px);padding:12px 4px;border-bottom:1px dashed var(--line);cursor:pointer;}
+  .song-line:last-child{border-bottom:none;}
+  .song-line:hover{background:#f7fbff;border-radius:14px;}
+  .song-line .s-text{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;min-width:0;}
+  .song-line .s-py{font-size:clamp(15px,2vw,19px);color:var(--blue);font-weight:700;letter-spacing:.5px;}
+  .song-line .s-han{font-size:clamp(21px,2.9vw,32px);font-weight:800;color:#2a2740;letter-spacing:2px;}
+  .song-line .s-img{flex:0 0 auto;width:clamp(116px,18vw,208px);height:clamp(116px,18vw,208px);object-fit:cover;border-radius:22px;border:3px solid #fff;background:#fff;box-shadow:0 6px 16px rgba(120,110,160,.22);}
+  /* 注音式排版：拼音在對應漢字正上方 */
+  .song-line .zy-word{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px clamp(10px,1.4vw,18px);min-width:0;}
+  .zy-cell{display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end;}
+  .zy-cell .zy-py{font-size:clamp(14px,1.85vw,20px);color:var(--blue);font-weight:800;line-height:1.15;letter-spacing:.4px;white-space:nowrap;padding-bottom:3px;}
+  .zy-cell .zy-han{font-size:clamp(25px,3.3vw,37px);font-weight:800;color:#2a2740;line-height:1.1;}
+  .song-line .zy-punct{font-size:clamp(25px,3.3vw,37px);font-weight:800;color:#2a2740;align-self:flex-end;line-height:1.1;}
+
+  .mode-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
+  .mode-card{border:none;cursor:pointer;font-family:inherit;text-align:left;color:#fff;border-radius:22px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden;min-height:132px;display:flex;flex-direction:column;gap:6px;transition:transform .18s cubic-bezier(.2,.8,.2,1);}
+  .mode-card:hover{transform:translateY(-5px);}
+  .mode-card:active{transform:scale(.97);}
+  .mode-card .mc-name{font-size:clamp(19px,2.6vw,24px);font-weight:900;}
+  .mode-card .mc-sub{font-size:15px;font-weight:700;opacity:.95;}
+  .mode-card .mc-emoji{position:absolute;right:14px;bottom:10px;font-size:44px;opacity:.92;}
+  .mode-card .mc-count{margin-top:auto;font-size:14px;font-weight:800;background:rgba(255,255,255,.3);border-radius:999px;padding:3px 12px;align-self:flex-start;}
+
+  /* ---------- 變調：遊戲按類別分組擺放 ---------- */
+  .modes-wrap{display:block;}
+  .mode-group{margin-top:8px;}
+  .mode-group + .mode-group{margin-top:30px;}
+  .mode-group-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:clamp(18px,2.5vw,23px);font-weight:900;color:#3a3153;margin:0 0 14px;}
+  .mode-group-title .bar{width:8px;height:26px;border-radius:6px;background:linear-gradient(var(--brand),var(--brand-2));}
+  .mode-group-title .mg-count{font-size:clamp(13px,1.7vw,15px);font-weight:800;color:#fff;background:linear-gradient(140deg,var(--brand),var(--brand-2));border-radius:999px;padding:3px 14px;}
+
+  /* ---------- game ---------- */
+  .game-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+  .game-title{font-size:clamp(18px,2.6vw,24px);font-weight:900;color:#2a2740;display:flex;align-items:center;gap:10px;}
+  .progress-wrap{flex:1 1 220px;min-width:180px;}
+  .progress-bar{height:16px;border-radius:999px;background:#e7edf8;overflow:hidden;box-shadow:inset 0 2px 4px rgba(38,49,74,.08);}
+  .progress-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#4ad295,#22b573);transition:width .35s cubic-bezier(.2,.8,.2,1);}
+  .progress-text{font-size:14px;font-weight:800;color:var(--ink-soft);margin-top:6px;text-align:center;}
+  .score-pill{background:#fff;border-radius:16px;padding:8px 16px;font-weight:900;font-size:18px;box-shadow:var(--shadow-sm);border:2px solid var(--line);color:#e8791b;white-space:nowrap;}
+
+  .qcard{background:linear-gradient(160deg,#ffffff,#f7faff);border-radius:28px;padding:clamp(18px,3vw,34px);box-shadow:var(--shadow);border:3px solid #fff;text-align:center;margin-bottom:20px;}
+  .q-hint{font-size:clamp(16px,2.2vw,20px);font-weight:800;color:var(--ink-soft);margin-bottom:14px;}
+  .q-main{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .q-emoji{font-size:clamp(76px,14vw,158px);line-height:1;filter:drop-shadow(0 10px 14px rgba(0,0,0,.12));}
+  .q-han{font-size:clamp(40px,7vw,86px);font-weight:900;letter-spacing:6px;color:#2a2740;}
+  .q-py{font-size:clamp(40px,8vw,80px);font-weight:900;color:var(--blue);letter-spacing:2px;}
+  .q-word{font-size:clamp(46px,9vw,94px);font-weight:900;color:#2a2740;letter-spacing:10px;line-height:1.3;}
+  .q-blend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .blend-chip{background:#fff;border:3px solid #bcd8ff;border-radius:18px;padding:8px 18px;font-size:clamp(28px,5vw,48px);font-weight:900;color:#2f6bff;box-shadow:var(--shadow-sm);}
+  .blend-op{font-size:clamp(26px,4vw,40px);font-weight:900;color:var(--ink-soft);}
+
+  .options{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+  .option{
+    font-family:inherit;cursor:pointer;border:3px solid var(--line);background:#fff;
+    border-radius:22px;padding:20px 14px;font-size:clamp(28px,4.5vw,52px);font-weight:900;color:#2a2740;
+    box-shadow:var(--shadow-sm);transition:transform .15s cubic-bezier(.2,.8,.2,1),border-color .15s,background .15s;
+    display:flex;flex-direction:column;align-items:center;gap:4px;letter-spacing:1px;
+  }
+  .option .opt-sub{font-size:clamp(15px,2vw,19px);font-weight:800;color:var(--ink-soft);letter-spacing:1px;}
+  .option:hover:not(:disabled){transform:translateY(-4px);border-color:#bcd8ff;background:#f7fbff;}
+  .option:active:not(:disabled){transform:scale(.96);}
+  .option:disabled{cursor:default;}
+  .option.is-correct{background:linear-gradient(150deg,#e6fbef,#d3f7e2);border-color:#22b573;color:#158b58;animation:pop .4s cubic-bezier(.2,.8,.2,1);}
+  .option.is-wrong{background:linear-gradient(150deg,#ffecef,#ffe0e5);border-color:#ff4d5e;color:#d61e33;animation:shake .4s;}
+  .option.is-dim{opacity:.55;}
+  @keyframes pop{0%{transform:scale(1);}45%{transform:scale(1.09);}100%{transform:scale(1);}}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+
+  .feedback{border-radius:24px;padding:18px 22px;margin-top:18px;display:none;border:3px solid transparent;}
+  .feedback.show{display:block;animation:fadeUp .3s ease both;}
+  .feedback.ok{background:linear-gradient(150deg,#eafaf1,#ffffff);border-color:#8fe0b3;}
+  .feedback.no{background:linear-gradient(150deg,#fff0f2,#ffffff);border-color:#ffb3bd;}
+  .fb-head{display:flex;align-items:center;gap:10px;font-size:clamp(19px,2.6vw,24px);font-weight:900;margin-bottom:6px;}
+  .fb-head .fb-emoji{font-size:32px;}
+  .feedback.ok .fb-head{color:#158b58;}
+  .feedback.no .fb-head{color:#d61e33;}
+  .fb-body{font-size:clamp(16px,2.1vw,19px);font-weight:700;color:#3a3550;line-height:1.7;}
+  .fb-actions{margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;}
+
+  /* ---------- result ---------- */
+  .result{text-align:center;background:linear-gradient(160deg,#fffdf7,#f2f8ff);border-radius:28px;padding:clamp(22px,4vw,44px);box-shadow:var(--shadow);border:3px solid #fff;}
+  .result .r-emoji{font-size:clamp(70px,14vw,120px);line-height:1;}
+  .result h3{margin:12px 0 6px;font-size:clamp(26px,4.4vw,40px);font-weight:900;color:#2a2740;}
+  .result .r-score{font-size:clamp(20px,3vw,26px);font-weight:900;color:var(--brand);margin-bottom:6px;}
+  .result .r-msg{font-size:clamp(16px,2.2vw,20px);font-weight:700;color:var(--ink-soft);margin-bottom:20px;}
+  .stars{font-size:clamp(34px,6vw,54px);letter-spacing:8px;margin-bottom:10px;}
+
+  .dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;}
+  .dot{width:14px;height:14px;border-radius:50%;background:#dfe6f3;}
+  .dot.ok{background:#22b573;}
+  .dot.no{background:#ff8090;}
+  .dot.cur{outline:3px solid #ffd18a;outline-offset:2px;}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(120%);background:#2a2740;color:#fff;padding:12px 22px;border-radius:16px;font-weight:800;font-size:16px;box-shadow:0 12px 30px rgba(0,0,0,.28);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:90;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+  .mt-16{margin-top:16px;}
+  .mt-24{margin-top:24px;}
+
+  @media (max-width:560px){
+    body{font-size:16px;}
+    .lesson-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+    .lesson-card{min-height:126px;padding:14px;}
+    .hero .hero-emoji{opacity:.28;}
+  }
+  /* ============================================================
+     繪本風格加強（圖畫為主、紙張質感、圓潤字體）
+     ============================================================ */
+  :root{
+    --paper:#fffdf8;
+    --paper-line:#fdf6ea;
+    --brush:#3d3556;
+    --sticker:0 6px 16px rgba(120,92,52,.16), inset 0 0 0 2px #f3e9d6;
+  }
+  body{
+    font-family:'Yuanti TC','Yuanti SC','Hiragino Maru Gothic ProN','PingFang TC','PingFang SC','Noto Sans CJK TC','Microsoft JhengHei','Microsoft YaHei',sans-serif;
+    color:var(--brush);
+    background:
+      radial-gradient(circle at 10% 6%, #fff8e6 0%, rgba(255,248,230,0) 40%),
+      radial-gradient(circle at 90% 4%, #e9f3ff 0%, rgba(233,243,255,0) 38%),
+      radial-gradient(circle at 50% 106%, #f6ecff 0%, rgba(246,236,255,0) 46%),
+      repeating-linear-gradient(180deg, #fffdf8 0 26px, var(--paper-line) 26px 27px),
+      #fffdf8;
+  }
+
+  /* 所有插畫都像貼在紙上的小圖卡 */
+  .pic{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;}
+  .pic-fb{line-height:1;display:block;}
+  .a-emoji,.q-emoji,.lc-emoji,.lh-emoji,.hero-emoji{display:grid;place-items:center;overflow:hidden;}
+
+  .assoc .a-emoji{
+    width:100%;height:clamp(106px,16vw,146px);
+    background:#fff;border-radius:20px;padding:8px;
+    box-shadow:0 6px 16px rgba(120,92,52,.14), inset 0 0 0 2px #f3e9d6;
+  }
+  .q-emoji{
+    width:clamp(150px,34vw,240px);height:clamp(150px,34vw,240px);
+    margin:0 auto;background:#fff;border-radius:28px;padding:12px;
+    box-shadow:0 10px 24px rgba(120,92,52,.16), inset 0 0 0 3px #f3e9d6;
+    filter:none;
+  }
+  .lesson-card .lc-emoji{
+    width:clamp(52px,9vw,68px);height:clamp(52px,9vw,68px);
+    right:12px;bottom:10px;border-radius:50%;padding:4px;
+    background:rgba(255,255,255,.94);box-shadow:0 5px 12px rgba(0,0,0,.16);
+  }
+  .lesson-card .lc-emoji .pic-fb{font-size:30px;}
+  .lesson-head .lh-emoji{
+    width:clamp(72px,12vw,112px);height:clamp(72px,12vw,112px);
+    border-radius:50%;padding:6px;background:rgba(255,255,255,.94);
+    box-shadow:0 10px 20px rgba(0,0,0,.16);
+  }
+  .hero .hero-emoji{
+    width:clamp(104px,20vw,188px);height:clamp(104px,20vw,188px);
+    border-radius:50%;padding:10px;background:rgba(255,255,255,.92);
+    box-shadow:0 16px 32px rgba(0,0,0,.12);
+  }
+
+  /* 紙張與手繪描邊 */
+  .card{background:var(--paper);border:3px dashed #f0e4cf;}
+  .qcard{background:var(--paper);border:3px dashed #f0e4cf;}
+  .assoc{background:#fff;border:2px solid #f1e7d7;}
+  .lesson-card{box-shadow:0 10px 26px rgba(38,49,74,.16);}
+  .result{background:var(--paper);border:3px dashed #f0e4cf;}
+  .hero{border:3px solid #fff;box-shadow:0 16px 36px rgba(120,92,52,.16);}
+  .tipbox{background:linear-gradient(150deg,#fff7e6,#fffdf8);border:2px dashed #ffc978;}
+  .section-title{color:#3a3153;}
+  .q-han{color:#312a4a;}
+  .option{background:#fffdf8;border-color:#eaddc6;}
+  .option:hover:not(:disabled){border-color:#f2c98a;background:#fff9ee;}
+  .progress-bar{background:#efe6d6;}
+
+  /* ---------- 拼音專題：教學與新題型 ---------- */
+  .a-note{font-size:clamp(12px,1.6vw,15px);font-weight:800;color:var(--ink-soft);text-align:center;line-height:1.35;margin-top:4px;}
+  .rule-list{display:grid;gap:10px;}
+  .rule-item{display:flex;gap:12px;align-items:flex-start;background:#fffdf8;border:2px solid #f1e7d7;border-radius:18px;padding:12px 16px;font-size:clamp(15px,2vw,18px);font-weight:700;color:#3a3550;}
+  .rule-item .rule-emoji{font-size:clamp(20px,2.6vw,26px);line-height:1.2;}
+  .teach-block{margin-top:18px;}
+  .tb-title{display:flex;align-items:center;gap:10px;font-size:clamp(17px,2.3vw,21px);font-weight:900;color:#3a3153;margin-bottom:10px;}
+  .tb-title .tb-emoji{font-size:clamp(20px,2.8vw,28px);}
+  .tb-note{margin-top:10px;background:linear-gradient(150deg,#fff7e6,#fffdf8);border:2px dashed #ffc978;border-radius:16px;padding:12px 16px;font-size:clamp(14px,1.9vw,17px);font-weight:700;color:#7a5410;line-height:1.6;}
+  /* 例詞卡：按變調規律分組擺放 */
+  .demo-group{margin-top:16px;background:#fffdf8;border:2px dashed #e6d8bf;border-radius:22px;padding:14px 14px 4px;}
+  .demo-group:first-child{margin-top:4px;}
+  .dg-head{display:flex;align-items:flex-start;gap:9px;margin-bottom:12px;font-size:clamp(14px,1.95vw,18px);font-weight:900;color:#3a3153;line-height:1.4;}
+  .dg-head .dg-emoji{font-size:clamp(19px,2.5vw,25px);line-height:1.2;flex:none;}
+  .dg-head .dg-rule{flex:1 1 auto;}
+  .dg-head .dg-out{flex:none;background:linear-gradient(140deg,#22b573,#7ed957);color:#fff;border-radius:999px;padding:3px 13px;font-size:.86em;white-space:nowrap;box-shadow:0 2px 6px rgba(34,181,115,.28);}
+  .dg-cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:12px;}
+  .q-chars{display:flex;gap:clamp(10px,2vw,22px);justify-content:center;flex-wrap:wrap;}
+  .q-char{display:grid;place-items:center;min-width:clamp(74px,13vw,124px);padding:clamp(8px,1.4vw,16px) clamp(10px,1.8vw,20px);background:#fff;border:3px solid #d8e4fb;border-radius:22px;font-size:clamp(42px,8vw,84px);font-weight:900;color:#2a2740;box-shadow:var(--shadow-sm);}
+  .q-letters{letter-spacing:clamp(6px,1.6vw,14px);}
+  .option-lg span{font-size:clamp(15px,2.1vw,20px);line-height:1.4;letter-spacing:0;}
+  .option-lg{padding:16px 12px;}
+  /* 規律整理表 */
+  .table-wrap{margin-top:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .rule-table{width:100%;border-collapse:separate;border-spacing:0;background:#fffdf8;border:2px solid #f1e7d7;border-radius:18px;overflow:hidden;}
+  .rule-table th,.rule-table td{padding:10px 14px;font-size:clamp(13px,1.75vw,17px);font-weight:800;color:#3a3550;text-align:left;line-height:1.45;border-bottom:1.5px dashed #efe2cc;white-space:nowrap;}
+  .rule-table thead th{background:linear-gradient(150deg,#fdf1dd,#fff8ec);color:#8a6114;font-weight:900;}
+  .rule-table tbody tr:last-child td{border-bottom:none;}
+  .rule-table td.py{color:#2f6bd8;letter-spacing:.5px;}
+  .rule-table td:last-child{white-space:normal;}
+
+  @media (max-width:560px){
+    .assoc .a-emoji{height:clamp(92px,26vw,124px);}
+    .q-emoji{width:clamp(128px,44vw,184px);height:clamp(128px,44vw,184px);}
+    .hero .hero-emoji{opacity:.9;}
+  }
+
+</style>
+</head>
+<body>
+<div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+<header class="topbar">
+  <div class="brand"><span class="logo">拼音</span><span>拼音互動樂園</span></div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="btn-home" type="button" title="回到首頁">🏠 首頁</button>
+  <button class="icon-btn" id="btn-sound" type="button" aria-pressed="true" title="開關音效">🔊 音效</button>
+</header>
+
+<main id="app">
+  <section id="scr-home" class="screen is-active"></section>
+  <section id="scr-lesson" class="screen"></section>
+  <section id="scr-game" class="screen"></section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ============================================================
+   拼音互動樂園 — 課程資料（依香港培正小學小一拼音教材）
+   詞條格式：[漢字, 表情圖, 基礎音節(不含調), 聲母, 韻母, 聲調]
+   兒歌拼音以「音節+聲調數字」書寫，由引擎自動標調；5 代表輕聲。
+   ============================================================ */
+  /* 兒歌每句配圖（兒童繪本插畫）：key = 課 id，value = 逐句圖片 URL */
+  var SONG_IMGS = {
+    1: [
+      "https://gips3.baidu.com/it/u=1758165484,282559912&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=3028064363,1507679840&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=3367415862,1698014890&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips3.baidu.com/it/u=2153793410,3567195540&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=1275920546,4160181952&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=607008812,1162819971&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    2: [
+      "https://gips2.baidu.com/it/u=2480283978,4191365567&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips2.baidu.com/it/u=575994532,3731921121&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=3720842814,2360525124&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips2.baidu.com/it/u=1247412901,3624246750&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    3: [
+      "https://gips0.baidu.com/it/u=4114450693,419356811&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=3616825855,538798707&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=951622589,1486171130&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips3.baidu.com/it/u=1048561917,3429505400&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    4: [
+      "https://gips1.baidu.com/it/u=3698178416,767595020&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=4277970511,4023867610&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=465127505,1136877553&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=2937529628,627462489&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    5: [
+      "https://gips3.baidu.com/it/u=2441727200,4150724254&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=2005934273,4159306744&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips3.baidu.com/it/u=409187515,323755563&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips2.baidu.com/it/u=1669969438,1075794077&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+    ],
+    6: [
+      "https://gips1.baidu.com/it/u=3884433495,3907766373&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=781373126,1879908420&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips2.baidu.com/it/u=3143120922,2939406769&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=719757679,1510155504&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    7: [
+      "https://gips3.baidu.com/it/u=3966353107,896380677&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=3908559212,3708756039&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips2.baidu.com/it/u=3777895704,469823924&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=4023998884,2351289288&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    8: [
+      "https://gips3.baidu.com/it/u=2208178503,107079149&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=2116138143,241998835&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=454505305,1315968216&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips3.baidu.com/it/u=694352295,147016301&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+    ],
+    9: [
+      "https://gips3.baidu.com/it/u=775571838,1070855377&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=3606661829,480809530&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips2.baidu.com/it/u=3167158863,1011569898&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips0.baidu.com/it/u=1642297349,648946373&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+    ],
+    10: [
+      "https://gips1.baidu.com/it/u=1690902185,474693057&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips3.baidu.com/it/u=1062694117,2990337140&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips0.baidu.com/it/u=727382083,1873803193&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips0.baidu.com/it/u=1047654294,3886151289&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    11: [
+      "https://gips1.baidu.com/it/u=2595935473,730157229&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=257269917,945026104&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=2224119442,1987790536&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=57130322,1502174353&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152"
+    ],
+    12: [
+      "https://gips3.baidu.com/it/u=1273429899,320641558&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=3731163821,2350664563&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=1008109486,1215583746&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips0.baidu.com/it/u=4087678928,1659765705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips2.baidu.com/it/u=4223531241,2005182667&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+    ],
+    13: [
+      "https://gips0.baidu.com/it/u=369901091,60573664&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips3.baidu.com/it/u=2205249610,1174663994&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=3567168530,1678080987&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+    ],
+    14: [
+      "https://gips1.baidu.com/it/u=3296882554,585563358&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips1.baidu.com/it/u=2893530914,436664483&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips0.baidu.com/it/u=3213748033,3832137730&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+      "https://gips1.baidu.com/it/u=319841837,2854675483&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+      "https://gips0.baidu.com/it/u=2628142372,3151413990&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+    ]
+  };
+
+var LESSONS = [
+  {
+    id:1, no:"第一課", title:"韻母 ɑ o e er", kind:"final", emoji:"🐓",
+    theme:["#ff8b5a","#ffbf3f"], letters:["ɑ","o","e","er"],
+    cards:[["ɑ","👩","阿姨"],["o","🐓","喔"],["e","🦢","天鵝"],["er","👶","兒童"]],
+    tip:"一聲高高平又平，二聲就像上山坡，三聲下坡又上坡，四聲就像下山坡。",
+    song:{name:"清清小河", lines:[
+      ["qing1 qing1 xiɑo3 he2","清清小河，"],
+      ["you2 lɑi2 yɑ1 he2 e2","游來鴨和鵝。"],
+      ["xiɑo3 yɑ1 gɑ1 gɑ1 gɑ1","小鴨嘎嘎嘎，"],
+      ["xiɑo3 e2 e1 e1 e1","小鵝 ē ē ē，"],
+      ["dɑ4 jiɑ1 lɑi2 bi3 sɑi4","大家來比賽："],
+      ["ɑ——o——e","ɑ−o−e"]
+    ]},
+    words:[
+      ["爸","👨","bɑ","b","ɑ",4],["媽","👩","mɑ","m","ɑ",1],
+      ["我","🙋","wo","w","o",3],["婆","👵","po","p","o",2],
+      ["鵝","🦢","e","","e",2],["哥","👦","ge","g","e",1],
+      ["河","🏞️","he","h","e",2],["耳","👂","er","","er",3],
+      ["二","✌️","er","","er",4],["兒","👶","er","","er",2],
+      ["大","🐘","dɑ","d","ɑ",4],["啊","😮","ɑ","","ɑ",1]
+    ]
+  },
+  {
+    id:2, no:"第二課", title:"韻母 i u ü", kind:"final", emoji:"🐟",
+    theme:["#4aa8ff","#7c6bff"], letters:["i","u","ü"],
+    cards:[["i","👕","衣服"],["u","🐦","烏鴉"],["ü","🐟","小魚"]],
+    tip:"韻母 i 標調時，要去掉頭上的小點；i、u、ü 單獨成音節時，前面要加 y 或 w。",
+    song:{name:"紅金魚", lines:[
+      ["lü4 shui3 cɑo3 hong2 jin1 yu2","綠水草，紅金魚，"],
+      ["xiɑo3 mei4 mei5 yɑ5 shu3 jin1 yu2","小妹妹呀數金魚。"],
+      ["yi1 er4 sɑn1 sɑn1 er4 yi1","一二三，三二一，"],
+      ["yi1 er4 sɑn1 si4 wu3 liu4 qi1","一二三四五六七。"]
+    ]},
+    words:[
+      ["衣","👕","yi","","i",1],["姨","👩","yi","","i",2],
+      ["蟻","🐜","yi","","i",3],["意","💡","yi","","i",4],
+      ["烏","🐦","wu","","u",1],["湖","🏞️","hu","h","u",2],
+      ["五","✋","wu","","u",3],["兔","🐰","tu","t","u",4],
+      ["魚","🐟","yu","","ü",2],["雨","🌧️","yu","","ü",3],
+      ["玉","💎","yu","","ü",4],["女","👧","nü","n","ü",3]
+    ]
+  },
+  {
+    id:3, no:"第三課", title:"聲母 b p m f", kind:"initial", emoji:"🎈",
+    theme:["#ff6f91","#ff9f68"], letters:["b","p","m","f"],
+    cards:[["b","👴","伯伯"],["p","💦","潑水"],["m","✍️","默寫"],["f","🧘","大佛"]],
+    tip:"音節是語音的單位。在漢語裏，一個漢字就是一個音節，例如 mù 木、bó 伯。",
+    song:{name:"小老鼠", lines:[
+      ["xiɑo3 lɑo3 shu3 ting1 guɑng3 bo1","小老鼠，聽廣播。"],
+      ["xiɑo3 pɑng4 zhu1 bɑ3 shui3 po1","小胖豬，把水潑。"],
+      ["xiɑo3 bɑi2 mɑ3 bɑ3 men2 mo1","小白馬，把門摸。"],
+      ["xiɑo3 peng2 you3 kɑn4 dɑ4 fo2","小朋友，看大佛。"]
+    ]},
+    words:[
+      ["爸","👨","bɑ","b","ɑ",4],["筆","✏️","bi","b","i",3],
+      ["布","👖","bu","b","u",4],["婆","👵","po","p","o",2],
+      ["皮","⚽","pi","p","i",2],["媽","👩","mɑ","m","ɑ",1],
+      ["米","🍚","mi","m","i",3],["木","🌳","mu","m","u",4],
+      ["佛","🧘","fo","f","o",2],["飛","🕊️","fei","f","ei",1],
+      ["斧","🪓","fu","f","u",3],["馬","🐴","mɑ","m","ɑ",3]
+    ]
+  },
+  {
+    id:4, no:"第四課", title:"聲母 d t n l", kind:"initial", emoji:"🐴",
+    theme:["#22b573","#7ed957"], letters:["d","t","n","l"],
+    cards:[["d","🎁","得到"],["t","⭐","特別"],["n","🥛","牛奶"],["l","😄","快樂"]],
+    tip:"讀得又輕又短的音節叫「輕聲」，例如 爺爺、奶奶 的第二個字。",
+    song:{name:"稱謂歌", lines:[
+      ["bɑ4 bɑ5 de5 bɑ4 bɑ5 jiɑo4 ye2 ye5","爸爸的爸爸叫爺爺。"],
+      ["bɑ4 bɑ5 de5 mɑ1 mɑ5 jiɑo4 nɑi3 nɑi5","爸爸的媽媽叫奶奶。"],
+      ["mɑ1 mɑ5 de5 bɑ4 bɑ5 jiɑo4 wɑi4 gong1","媽媽的爸爸叫外公。"],
+      ["mɑ1 mɑ5 de5 mɑ1 mɑ5 jiɑo4 wɑi4 po2","媽媽的媽媽叫外婆。"]
+    ]},
+    words:[
+      ["弟","👦","di","d","i",4],["大","🐘","dɑ","d","ɑ",4],
+      ["刀","🔪","dɑo","d","ɑo",1],["他","🧒","tɑ","t","ɑ",1],
+      ["兔","🐰","tu","t","u",4],["桃","🍑","tɑo","t","ɑo",2],
+      ["奶","🥛","nɑi","n","ɑi",3],["牛","🐮","niu","n","iu",2],
+      ["泥","🟫","ni","n","i",2],["老","👴","lɑo","l","ɑo",3],
+      ["六","6️⃣","liu","l","iu",4],["藍","🔵","lɑn","l","ɑn",2]
+    ]
+  },
+  {
+    id:5, no:"第五課", title:"聲母 g k h", kind:"initial", emoji:"🕊️",
+    theme:["#f7a91d","#ffd166"], letters:["g","k","h"],
+    cards:[["g","🕊️","鴿子"],["k","🐸","蝌蚪"],["h","🥤","喝水"]],
+    tip:"讀 g、k、h 的時候，舌頭後面要用力，聲音從喉嚨出來。",
+    song:{name:"猜一猜", lines:[
+      ["liɑng3 ke1 xiɑo3 shu4 shi2 ge4 chɑ4","兩棵小樹十個杈，"],
+      ["mei2 you3 ye4 zi5 mei2 you3 huɑ1","沒有葉子沒有花。"],
+      ["neng2 xie3 hui4 suɑn4 hɑi2 hui4 huɑ4","能寫會算還會畫，"],
+      ["mei3 tiɑn1 gɑn4 huo2 bu4 shuo1 huɑ4","每天幹活不說話。"]
+    ]},
+    words:[
+      ["哥","👦","ge","g","e",1],["姑","👩","gu","g","u",1],
+      ["狗","🐶","gou","g","ou",3],["卡","🖼️","kɑ","k","ɑ",3],
+      ["蝌","🐸","ke","k","e",1],["哭","😭","ku","k","u",1],
+      ["口","👄","kou","k","ou",3],["喝","🥤","he","h","e",1],
+      ["河","🏞️","he","h","e",2],["火","🔥","huo","h","uo",3],
+      ["花","🌸","huɑ","h","ɑ",1]
+    ]
+  },
+  {
+    id:6, no:"第六課", title:"聲母 j q x", kind:"initial", emoji:"🐔",
+    theme:["#8b5cf6","#c084fc"], letters:["j","q","x"],
+    cards:[["j","🧱","積木"],["q","♟️","下棋"],["x","🚿","洗手"]],
+    tip:"小淘氣 j q x，遇見 ü 把點去：jū 居、qū 區、xū 虛。",
+    song:{name:"小黃雞", lines:[
+      ["xiɑo3 huɑng2 ji1 xiɑo3 hei1 ji1","小黃雞，小黑雞，"],
+      ["huɑn1 huɑn1 xi3 xi3 zɑi4 yi1 qi3","歡歡喜喜在一起。"],
+      ["tiɑo4 tiɑo4 wu3 zhuo1 zhuo1 chong2","跳跳舞，捉捉蟲，"],
+      ["qing1 cɑo3 di4 shɑng5 zuo4 you2 xi4","青草地上做遊戲。"]
+    ]},
+    words:[
+      ["雞","🐔","ji","j","i",1],["菊","🌼","ju","j","ü",2],
+      ["九","9️⃣","jiu","j","iu",3],["棋","♟️","qi","q","i",2],
+      ["七","7️⃣","qi","q","i",1],["去","🚶","qu","q","ü",4],
+      ["球","⚽","qiu","q","iu",2],["洗","🚿","xi","x","i",3],
+      ["西","🍉","xi","x","i",1],["雪","❄️","xue","x","üe",3],
+      ["鞋","👟","xie","x","ie",2]
+    ]
+  },
+  {
+    id:7, no:"第七課", title:"聲母 zh ch sh r", kind:"initial", emoji:"📖",
+    theme:["#ef476f","#ff8fa3"], letters:["zh","ch","sh","r"],
+    cards:[["zh","🧃","果汁"],["ch","🍚","吃飯"],["sh","👩‍🏫","老師"],["r","🎂","生日"]],
+    tip:"zhi、chi、shi、ri 是整體認讀音節，發音時不用拼，直接讀。",
+    song:{name:"秋風", lines:[
+      ["qiu1 feng1 zhen4 zhen4 chui1","秋風陣陣吹，"],
+      ["chui1 luo4 xiɑo3 shu4 ye4","吹落小樹葉，"],
+      ["huɑng2 ye4 piɑn4 piɑn4 xiɑng4 xiɑo3 chuɑn2","黃葉片片像小船，"],
+      ["piɑo1 yɑ5 piɑo1 yɑ5 li2 jiɑ1 xiɑng1","飄呀飄呀離家鄉。"]
+    ]},
+    words:[
+      ["竹","🎍","zhu","zh","u",2],["汁","🧃","zhi","zh","i",1],
+      ["車","🚗","che","ch","e",1],["茶","🍵","chɑ","ch","ɑ",2],
+      ["長","📏","chɑng","ch","ɑng",2],["書","📖","shu","sh","u",1],
+      ["樹","🌳","shu","sh","u",4],["手","✋","shou","sh","ou",3],
+      ["沙","🏖️","shɑ","sh","ɑ",1],["日","☀️","ri","r","i",4],
+      ["人","🧍","ren","r","en",2],["肉","🍖","rou","r","ou",4]
+    ]
+  },
+  {
+    id:8, no:"第八課", title:"聲母 z c s", kind:"initial", emoji:"🔤",
+    theme:["#0ea5e9","#38bdf8"], letters:["z","c","s"],
+    cards:[["z","🔤","字母"],["c","💬","詞語"],["s","🤔","思考"]],
+    tip:"zi、ci、si 是整體認讀音節，發音時不用拼，直接讀。",
+    song:{name:"紫色瓜", lines:[
+      ["zi3 se4 shu4 zi3 se4 huɑ1","紫色樹，紫色花，"],
+      ["zi3 huɑ1 kɑi1 le5 jie2 zi3 guɑ1","紫花開了結紫瓜。"],
+      ["zi3 guɑ1 bing3 shɑng5 zhɑng3 xiɑo3 ci4","紫瓜柄上長小刺，"],
+      ["zi3 guɑ1 li3 miɑn5 zhuɑng1 zhi1 mɑ5","紫瓜裏面裝芝麻。"]
+    ]},
+    words:[
+      ["字","🔤","zi","z","i",4],["紫","🟣","zi","z","i",3],
+      ["早","🌅","zɑo","z","ɑo",3],["走","🚶","zou","z","ou",3],
+      ["詞","💬","ci","c","i",2],["擦","🧽","cɑ","c","ɑ",1],
+      ["草","🌿","cɑo","c","ɑo",3],["菜","🥬","cɑi","c","ɑi",4],
+      ["四","4️⃣","si","s","i",4],["傘","☂️","sɑn","s","ɑn",3],
+      ["三","3️⃣","sɑn","s","ɑn",1],["色","🎨","se","s","e",4]
+    ]
+  },
+  {
+    id:9, no:"第九課", title:"韻母 ɑi ei ɑo ou", kind:"final", emoji:"🐱",
+    theme:["#f97316","#fbbf24"], letters:["ɑi","ei","ɑo","ou"],
+    cards:[["ɑi","📏","比我矮"],["ei","🛩️","天上飛"],["ɑo","📈","比我高"],["ou","✋","一雙手"]],
+    tip:"標調口訣：ɑ o e i u ü，標調時按順序；i u 並列標在後，i 上標調點抹去。",
+    song:{name:"小花貓", lines:[
+      ["wo3 jiɑ1 you3 zhi1 xiɑo3 huɑ1 mɑo1","我家有隻小花貓，"],
+      ["hɑi2 you3 yi1 zhi1 xiɑo3 hei1 gou3","還有一隻小黑狗。"],
+      ["xiɑo3 huɑ1 mɑo1 xiɑo3 hei1 gou3","小花貓，小黑狗，"],
+      ["bu4 chɑo3 jiɑ4 shi4 peng2 you5","不吵架，是朋友。"]
+    ]},
+    words:[
+      ["白","⚪","bɑi","b","ɑi",2],["矮","📏","ɑi","","ɑi",3],
+      ["飛","🛩️","fei","f","ei",1],["黑","⚫","hei","h","ei",1],
+      ["貓","🐱","mɑo","m","ɑo",1],["高","📈","gɑo","g","ɑo",1],
+      ["狗","🐶","gou","g","ou",3],["頭","🗣️","tou","t","ou",2],
+      ["手","✋","shou","sh","ou",3],["考","📝","kɑo","k","ɑo",3],
+      ["誰","❓","shei","sh","ei",2],["妹","👧","mei","m","ei",4]
+    ]
+  },
+  {
+    id:10, no:"第十課", title:"韻母 ɑn en", kind:"final", emoji:"☂️",
+    theme:["#14b8a6","#5eead4"], letters:["ɑn","en"], optPool:["ɑn","en","ɑng","eng"],
+    cards:[["ɑn","🏫","出入平安"],["en","🚪","感恩"]],
+    tip:"韻母 ɑn 和 en 前面不加聲母，也可以成為一個音節，例如 ān 安、ēn 恩。",
+    song:{name:"小安和小恩", lines:[
+      ["xiɑo3 ɑn1 he2 xiɑo3 en1","小安和小恩，"],
+      ["du2 shu1 hen3 ren4 zhen1","讀書很認真。"],
+      ["nu3 li4 bu4 tou1 lɑn3","努力不偷懶，"],
+      ["chɑng2 chɑng2 de2 mɑn3 fen1","常常得滿分。"]
+    ]},
+    words:[
+      ["班","🏫","bɑn","b","ɑn",1],["板","🪵","bɑn","b","ɑn",3],
+      ["汗","💦","hɑn","h","ɑn",4],["傘","☂️","sɑn","s","ɑn",3],
+      ["蛋","🥚","dɑn","d","ɑn",4],["扇","🌬️","shɑn","sh","ɑn",4],
+      ["門","🚪","men","m","en",2],["根","🌱","gen","g","en",1],
+      ["盆","🪣","pen","p","en",2],["本","📕","ben","b","en",3],
+      ["真","✅","zhen","zh","en",1],["人","🧍","ren","r","en",2]
+    ]
+  },
+  {
+    id:11, no:"第十一課", title:"韻母 ɑng eng ong", kind:"final", emoji:"🌈",
+    theme:["#6366f1","#a5b4fc"], letters:["ɑng","eng","ong"], optPool:["ɑng","eng","ong","ɑn"],
+    cards:[["ɑng","🍲","湯圓"],["eng","💡","綠燈"],["ong","❄️","冬天"]],
+    tip:"韻母 ɑng 前面不加聲母，也可以成為一個音節，例如 āng 骯。",
+    song:{name:"彩虹", lines:[
+      ["yu3 guo4 tiɑn1 qing2 tɑi4 yɑng2 xiɑo4","雨過天晴太陽笑，"],
+      ["tiɑn1 kong1 jiɑ4 qi3 cɑi3 hong2 qiɑo2","天空架起彩虹橋。"],
+      ["chi4 cheng2 huɑng2 lü4 qing1 lɑn2 zi3","赤橙黃綠青藍紫，"],
+      ["xiɑng4 gen1 xiɑo3 peng2 you3 wen4 hɑo3","像跟小朋友問好。"]
+    ]},
+    words:[
+      ["湯","🍲","tɑng","t","ɑng",1],["方","⬛","fɑng","f","ɑng",1],
+      ["長","📏","chɑng","ch","ɑng",2],["讓","🙏","rɑng","r","ɑng",4],
+      ["燈","💡","deng","d","eng",1],["冷","🥶","leng","l","eng",3],
+      ["能","💪","neng","n","eng",2],["增","➕","zeng","z","eng",1],
+      ["冬","❄️","dong","d","ong",1],["龍","🐉","long","l","ong",2],
+      ["送","🎁","song","s","ong",4],["紅","🔴","hong","h","ong",2]
+    ]
+  },
+  {
+    id:12, no:"第十二課", title:"韻母 iɑ iɑo ie iu", kind:"final", emoji:"🦆",
+    theme:["#ec4899","#f9a8d4"], letters:["iɑ","iɑo","ie","iu"],
+    cards:[["iɑ","🦆","鴨子"],["iɑo","👹","妖怪"],["ie","🥥","椰子"],["iu","🍂","秋天"]],
+    tip:"iu 標聲調時，調號要標在 u 上面，例如 qiū 秋、niú 牛。",
+    song:{name:"鴨子過橋", lines:[
+      ["you3 zhi1 yɑ1 zi5 yɑo4 guo4 qiɑo2","有隻鴨子要過橋，"],
+      ["yɑo2 yɑo2 bɑi3 bɑi3 si4 miɑn4 qiɑo2","搖搖擺擺四面瞧，"],
+      ["yi1 bu4 xiɑo3 xin1 jiu4 die1 dɑo3","一不小心就跌倒。"],
+      ["yɑ1 zi5 shuo1 zhi1 dɑo5 wo3 zhi1 dɑo5","鴨子說：知道我知道，"],
+      ["yi3 hou4 zou3 lu4 yɑo4 zou3 hɑo3","以後走路要走好。"]
+    ]},
+    words:[
+      ["家","🏠","jiɑ","j","iɑ",1],["蝦","🦐","xiɑ","x","iɑ",1],
+      ["鴨","🦆","yɑ","","iɑ",1],["表","⌚","biɑo","b","iɑo",3],
+      ["飄","🍃","piɑo","p","iɑo",1],["鳥","🐦","niɑo","n","iɑo",3],
+      ["鞋","👟","xie","x","ie",2],["寫","✍️","xie","x","ie",3],
+      ["謝","🙇","xie","x","ie",4],["秋","🍂","qiu","q","iu",1],
+      ["牛","🐮","niu","n","iu",2],["六","6️⃣","liu","l","iu",4]
+    ]
+  },
+  {
+    id:13, no:"第十三課", title:"韻母 iɑn in iɑng ing iong", kind:"final", emoji:"⭐",
+    theme:["#0d9488","#34d399"], letters:["iɑn","in","iɑng","ing","iong"],
+    cards:[["iɑn","🎆","煙花"],["in","🎵","音樂"],["iɑng","🐑","小羊"],["ing","🦅","老鷹"],["iong","🤗","擁抱"]],
+    tip:"iɑn、iɑng、in、ing、iong 前面不加聲母時，要寫成 yɑn、yɑng、yin、ying、yong。",
+    song:{name:"小星星", lines:[
+      ["yi1 shɑn3 yi1 shɑn3 liɑng4 jing1 jing1","一閃一閃亮晶晶，"],
+      ["mɑn3 tiɑn1 dou1 shi4 xiɑo3 xing1 xing5","滿天都是小星星，"],
+      ["guɑ4 zɑi4 tiɑn1 kong1 fɑng4 guɑng1 ming2","掛在天空放光明。"]
+    ]},
+    words:[
+      ["天","☁️","tiɑn","t","iɑn",1],["電","⚡","diɑn","d","iɑn",4],
+      ["眼","👁️","yɑn","","iɑn",3],["音","🎵","yin","","in",1],
+      ["今","📅","jin","j","in",1],["親","👪","qin","q","in",1],
+      ["羊","🐑","yɑng","","iɑng",2],["香","🌸","xiɑng","x","iɑng",1],
+      ["星","⭐","xing","x","ing",1],["鷹","🦅","ying","","ing",1],
+      ["晴","☀️","qing","q","ing",2],["熊","🐻","xiong","x","iong",2]
+    ]
+  },
+  {
+    id:14, no:"第十四課", title:"韻母 uɑ uo uɑi ui", kind:"final", emoji:"🐸",
+    theme:["#f59e0b","#fcd34d"], letters:["uɑ","uo","uɑi","ui"],
+    cards:[["uɑ","🐸","青蛙"],["uo","🐣","鳥窩"],["uɑi","↔️","歪了"],["ui","🙂","微笑"]],
+    tip:"韻母 uei 前面加聲母時寫成 ui，例如 shuǐ 水；uɑ、uo、uɑi、uei 不加聲母時，u 要寫成 w。",
+    song:{name:"兩隻老虎", lines:[
+      ["liɑng3 zhi1 lɑo3 hu3 liɑng3 zhi1 lɑo3 hu3","兩隻老虎，兩隻老虎，"],
+      ["pɑo3 de5 kuɑi4 pɑo3 de5 kuɑi4","跑得快，跑得快，"],
+      ["yi1 zhi1 mei2 you3 er3 duo5","一隻沒有耳朵，"],
+      ["yi1 zhi1 mei2 you3 wei3 bɑ5","一隻沒有尾巴，"],
+      ["zhen1 qi2 guɑi4","真奇怪。"]
+    ]},
+    words:[
+      ["花","🌸","huɑ","h","uɑ",1],["蛙","🐸","wɑ","","uɑ",1],
+      ["瓜","🍉","guɑ","g","uɑ",1],["多","🔢","duo","d","uo",1],
+      ["窩","🐣","wo","","uo",1],["火","🔥","huo","h","uo",3],
+      ["果","🍎","guo","g","uo",3],["快","⚡","kuɑi","k","uɑi",4],
+      ["歪","↔️","wɑi","","uɑi",1],["水","💧","shui","sh","ui",3],
+      ["繪","🎨","hui","h","ui",4],["對","✅","dui","d","ui",4]
+    ]
+  },
+  {
+    id:15, no:"第十五課", title:"韻母 uɑn un uɑng ueng", kind:"final", emoji:"🎐",
+    theme:["#3b82f6","#93c5fd"], letters:["uɑn","un","uɑng","ueng"],
+    cards:[["uɑn","🧎","彎腰"],["un","📖","温習"],["uɑng","🕸️","上網"],["ueng","👴","富翁"]],
+    tip:"韻母 uen 前面加聲母時寫成 un，例如 chūn 春；不加聲母時寫成 wɑn、wen、wɑng、weng。",
+    song:null,
+    words:[
+      ["彎","🧎","wɑn","","uɑn",1],["關","🚪","guɑn","g","uɑn",1],
+      ["船","⛵","chuɑn","ch","uɑn",2],["暖","☀️","nuɑn","n","uɑn",3],
+      ["輪","🔄","lun","l","un",2],
+      ["春","🌷","chun","ch","un",1],["温","🌡️","wen","","un",1],
+      ["光","💡","guɑng","g","uɑng",1],["網","🕸️","wɑng","","uɑng",3],
+      ["黃","🟡","huɑng","h","uɑng",2],["翁","👴","weng","","ueng",1]
+    ]
+  },
+  {
+    id:16, no:"第十六課", title:"韻母 üe üɑn ün", kind:"final", emoji:"🌕",
+    theme:["#a855f7","#e9d5ff"], letters:["üe","üɑn","ün"],
+    cards:[["üe","🌕","明月"],["üɑn","🏞️","公園"],["ün","☁️","白雲"]],
+    tip:"韻母 üe、üɑn、ün 前面不加聲母時，要寫成 yue、yuɑn、yun；yue、yuɑn、yun 是整體認讀音節。",
+    song:null,
+    words:[
+      ["月","🌕","yue","","üe",4],["學","📚","xue","x","üe",2],
+      ["雪","❄️","xue","x","üe",3],["覺","💤","jue","j","üe",2],
+      ["園","🏞️","yuɑn","","üɑn",2],["圈","⭕","quɑn","q","üɑn",1],
+      ["捐","🎁","juɑn","j","üɑn",1],["雲","☁️","yun","","ün",2],
+      ["軍","🎖️","jun","j","ün",1],["裙","👗","qun","q","ün",2],
+      ["訓","📢","xun","x","ün",4],["群","👥","qun","q","ün",2]
+    ]
+  }
+];
+
+/* 整體認讀音節（共 16 個） */
+var WHOLE_SYLLABLES = ["zhi","chi","shi","ri","zi","ci","si","yi","wu","yu","ye","yue","yuɑn","yin","yun","ying"];
+
+/* 挑戰區：八種模式 */
+var CHALLENGE = {
+  intro:"挑戰區把 16 課的拼音和四個拼音專題混在一起，八種挑戰幫你分辨易混聲母、鞏固整體認讀音節、拼出詞語的讀音、看清聲調和變調，還要弄懂 ü 上兩點的秘密、兒化和輕聲！",
+  modes:[
+    {
+      key:"confuse", name:"聲母辨一辨", emoji:"🔍", theme:["#ff6f91","#ffa06b"],
+      sub:"從相近的聲母中，找出正確的一個",
+      items:[
+        ["爸","👨","bɑ","b",["b","p","d"]],
+        ["皮","⚽","pi","p",["b","p","q"]],
+        ["弟","👦","di","d",["d","t","b"]],
+        ["兔","🐰","tu","t",["d","t","n"]],
+        ["奶","🥛","nɑi","n",["n","l","m"]],
+        ["六","6️⃣","liu","l",["n","l","r"]],
+        ["哥","👦","ge","g",["g","k","h"]],
+        ["哭","😭","ku","k",["g","k","h"]],
+        ["河","🏞️","he","h",["g","k","h"]],
+        ["雞","🐔","ji","j",["j","q","x"]],
+        ["棋","♟️","qi","q",["j","q","x"]],
+        ["洗","🚿","xi","x",["j","q","x"]],
+        ["竹","🎍","zhu","zh",["zh","z","ch"]],
+        ["詞","💬","ci","c",["ch","c","s"]],
+        ["茶","🍵","chɑ","ch",["ch","c","zh"]],
+        ["四","4️⃣","si","s",["sh","s","z"]],
+        ["書","📖","shu","sh",["sh","s","r"]],
+        ["肉","🍖","rou","r",["r","l","n"]]
+      ]
+    },
+    {
+      key:"whole", name:"整體認讀大闖關", emoji:"🏰", theme:["#4a8dff","#8b5cf6"],
+      sub:"選出正確的整體認讀音節，不用拼、直接讀",
+      items:[
+        ["字","🔤","zi"],["詞","💬","ci"],["四","4️⃣","si"],
+        ["日","☀️","ri"],["吃","🍚","chi"],["師","👩‍🏫","shi"],
+        ["一","1️⃣","yi"],["屋","🏠","wu"],["魚","🐟","yu"],
+        ["夜","🌙","ye"],["月","🌕","yue"],["圓","⭕","yuɑn"],
+        ["音","🎵","yin"],["雲","☁️","yun"],["鷹","🦅","ying"]
+      ]
+    },
+    {
+      key:"word2py", name:"詞語拼音王", emoji:"🔤", theme:["#06b6d4","#3b82f6"],
+      sub:"讀出兩字詞語，選出完整的拼音",
+      items:[
+        ["老師", ["lɑo","shi"], [3,1]],
+        ["公園", ["gong","yuɑn"], [1,2]],
+        ["白雲", ["bɑi","yun"], [2,2]],
+        ["大山", ["dɑ","shɑn"], [4,1]],
+        ["公雞", ["gong","ji"], [1,1]],
+        ["大雨", ["dɑ","yu"], [4,3]],
+        ["黃河", ["huɑng","he"], [2,2]],
+        ["西瓜", ["xi","guɑ"], [1,1]],
+        ["花園", ["huɑ","yuɑn"], [1,2]],
+        ["書包", ["shu","bɑo"], [1,1]],
+        ["金魚", ["jin","yu"], [1,2]],
+        ["小河", ["xiɑo","he"], [3,2]],
+        ["火車", ["huo","che"], [3,1]],
+        ["學生", ["xue","sheng"], [2,1]],
+        ["米飯", ["mi","fɑn"], [3,4]]
+      ]
+    },
+    {
+      key:"tone2", name:"聲調小法官", emoji:"🎯", theme:["#f59e0b","#ef4444"],
+      sub:"聽清讀音，判斷詞語的聲調順序",
+      items:[
+        ["太陽", ["tɑi","yɑng"], [4,2]],
+        ["大海", ["dɑ","hɑi"], [4,3]],
+        ["草地", ["cɑo","di"], [3,4]],
+        ["小鳥", ["xiɑo","niɑo"], [3,3]],
+        ["上學", ["shɑng","xue"], [4,2]],
+        ["水果", ["shui","guo"], [3,3]],
+        ["白菜", ["bɑi","cɑi"], [2,4]],
+        ["大門", ["dɑ","men"], [4,2]],
+        ["白兔", ["bɑi","tu"], [2,4]],
+        ["木馬", ["mu","mɑ"], [4,3]],
+        ["香蕉", ["xiɑng","jiɑo"], [1,1]],
+        ["牛奶", ["niu","nɑi"], [2,3]],
+        ["麵包", ["miɑn","bɑo"], [4,1]],
+        ["鉛筆", ["qiɑn","bi"], [1,3]],
+        ["高山", ["gɑo","shɑn"], [1,1]],
+        ["青蛙", ["qing","wɑ"], [1,1]],
+        ["馬路", ["mɑ","lu"], [3,4]],
+        ["小狗", ["xiɑo","gou"], [3,3]],
+        ["下雨", ["xiɑ","yu"], [4,3]],
+        ["大樹", ["dɑ","shu"], [4,4]]
+      ]
+    },
+    {
+      key:"umlaut2", name:"ü 的小秘密", emoji:"🪄", theme:["#8b5cf6","#ec4899"],
+      sub:"聲母碰上 ü，兩點該留還是該去掉？",
+      items:[
+        ["j","ün",1,"dot","軍"],
+        ["q","ün",2,"dot","裙"],
+        ["x","ün",4,"dot","訓"],
+        ["y","ün",2,"dot","雲"],
+        ["j","üe",2,"dot","覺"],
+        ["x","üe",3,"dot","雪"],
+        ["y","üe",4,"dot","月"],
+        ["q","üɑn",1,"dot","圈"],
+        ["j","üɑn",1,"dot","捐"],
+        ["y","üɑn",2,"dot","園"],
+        ["y","ü",2,"dot","魚"],
+        ["n","ü",3,"keep","女"],
+        ["l","ü",4,"keep","綠"]
+      ]
+    },
+    {
+      key:"chTone", name:"聲調變調王", emoji:"👑", theme:["#f59e0b","#ef4444"], count:15,
+      sub:"聲調和變調混在一起，每種 15 題考驗你",
+      bank:[
+        { kind:"toneName", stem:{py:"ni3"}, options:["ˉ 第一聲","ˊ 第二聲","ˇ 第三聲","ˋ 第四聲"], correctIndex:2, explain:"「nǐ」的調號是 ˇ，讀第三聲，聲音先降後升。", noSay:true },
+        { kind:"toneName", stem:{py:"shu1"}, options:["ˉ 第一聲","ˊ 第二聲","ˇ 第三聲","ˋ 第四聲"], correctIndex:0, explain:"「shū」的調號是 ˉ，讀第一聲，聲音又高又平。", noSay:true },
+        { kind:"toneName", stem:{py:"he2"}, options:["ˉ 第一聲","ˊ 第二聲","ˇ 第三聲","ˋ 第四聲"], correctIndex:1, explain:"「hé」的調號是 ˊ，讀第二聲，聲音由低向高升。", noSay:true },
+        { kind:"toneName", stem:{py:"kɑn4"}, options:["ˉ 第一聲","ˊ 第二聲","ˇ 第三聲","ˋ 第四聲"], correctIndex:3, explain:"「kàn」的調號是 ˋ，讀第四聲，聲音由高向下降。", noSay:true },
+        { kind:"sandhiRead", stem:{word:"雨傘", base:"yu3 sɑn3"}, options:["yu2 sɑn3","yu3 sɑn3","yu4 sɑn3","yu1 sɑn3"], correctIndex:0, explain:"「雨傘」兩個上聲相連，前一個「雨」變讀第二聲，讀 yú sǎn。", say:"雨傘" },
+        { kind:"sandhiRead", stem:{word:"粉筆", base:"fen3 bi3"}, options:["fen2 bi3","fen3 bi3","fen4 bi3","fen1 bi3"], correctIndex:0, explain:"「粉筆」兩個上聲相連，前一個「粉」變讀第二聲，讀 fén bǐ。", say:"粉筆" },
+        { kind:"sandhiRead", stem:{word:"母語", base:"mu3 yu3"}, options:["mu2 yu3","mu3 yu3","mu4 yu3","mu1 yu3"], correctIndex:0, explain:"「母語」兩個上聲相連，前一個「母」變讀第二聲，讀 mú yǔ。", say:"母語" },
+        { kind:"sandhiRead", stem:{word:"美好", base:"mei3 hɑo3"}, options:["mei2 hɑo3","mei3 hɑo3","mei4 hɑo3","mei1 hɑo3"], correctIndex:0, explain:"「美好」兩個上聲相連，前一個「美」變讀第二聲，讀 méi hǎo。", say:"美好" },
+        { kind:"sandhiRead", stem:{word:"好產品", base:"hɑo3 chɑn3 pin3"}, options:["hɑo2 chɑn2 pin3","hɑo3 chɑn3 pin3","hɑo2 chɑn3 pin3","hɑo3 chɑn2 pin3"], correctIndex:0, explain:"「好產品」三個上聲相連，前兩個變讀第二聲，讀 háo chán pǐn。", say:"好產品" },
+        { kind:"sandhiRead", stem:{word:"一生", base:"yi1 sheng1"}, options:["yi4 sheng1","yi1 sheng1","yi2 sheng1","yi3 sheng1"], correctIndex:0, explain:"「一」在第一聲「生」前面，變讀第四聲，讀 yì shēng。", say:"一生" },
+        { kind:"sandhiRead", stem:{word:"一時", base:"yi1 shi2"}, options:["yi4 shi2","yi1 shi2","yi2 shi2","yi3 shi2"], correctIndex:0, explain:"「一」在第二聲「時」前面，變讀第四聲，讀 yì shí。", say:"一時" },
+        { kind:"sandhiRead", stem:{word:"一雙", base:"yi1 shuɑng1"}, options:["yi4 shuɑng1","yi1 shuɑng1","yi2 shuɑng1","yi3 shuɑng1"], correctIndex:0, explain:"「一」在第一聲「雙」前面，變讀第四聲，讀 yì shuāng。", say:"一雙" },
+        { kind:"sandhiRead", stem:{word:"一半", base:"yi1 bɑn4"}, options:["yi2 bɑn4","yi1 bɑn4","yi4 bɑn4","yi3 bɑn4"], correctIndex:0, explain:"「一」在第四聲「半」前面，變讀第二聲，讀 yí bàn。", say:"一半" },
+        { kind:"sandhiRead", stem:{word:"一定", base:"yi1 ding4"}, options:["yi2 ding4","yi1 ding4","yi4 ding4","yi3 ding4"], correctIndex:0, explain:"「一」在第四聲「定」前面，變讀第二聲，讀 yí dìng。", say:"一定" },
+        { kind:"sandhiRead", stem:{word:"不吃", base:"bu4 chi1"}, options:["bu4 chi1","bu2 chi1","bu1 chi1","bu3 chi1"], correctIndex:0, explain:"「不」在第一聲「吃」前面，讀原調 bù。", say:"不吃" },
+        { kind:"sandhiRead", stem:{word:"不高", base:"bu4 gɑo1"}, options:["bu4 gɑo1","bu2 gɑo1","bu1 gɑo1","bu3 gɑo1"], correctIndex:0, explain:"「不」在第一聲「高」前面，讀原調 bù。", say:"不高" },
+        { kind:"sandhiRead", stem:{word:"不但", base:"bu4 dɑn4"}, options:["bu2 dɑn4","bu4 dɑn4","bu1 dɑn4","bu3 dɑn4"], correctIndex:0, explain:"「不」在第四聲「但」前面，變讀第二聲，讀 bú dàn。", say:"不但" },
+        { kind:"sandhiRead", stem:{word:"不怕", base:"bu4 pɑ4"}, options:["bu2 pɑ4","bu4 pɑ4","bu1 pɑ4","bu3 pɑ4"], correctIndex:0, explain:"「不」在第四聲「怕」前面，變讀第二聲，讀 bú pà。", say:"不怕" }
+      ]
+    },
+    {
+      key:"chErhua", name:"兒化大挑戰", emoji:"🌀", theme:["#4aa8ff","#7c6bff"], count:15,
+      sub:"兒化的讀音、韻尾和詞語，每種 15 題",
+      bank:[
+        { kind:"erhuaMake", stem:{word:"本兒", base:"ben3", emoji:"📓"}, options:["benr3","ben3","ben3 er","ben3 ér"], correctIndex:0, explain:"「本兒」讀 běnr，n 韻尾脫落，直接加上 r。", say:"本兒" },
+        { kind:"erhuaMake", stem:{word:"牌兒", base:"pɑi2", emoji:"🀄"}, options:["pɑir2","pɑi2","pɑi2 er","pɑi2 ér"], correctIndex:0, explain:"「牌兒」讀 páir，i 韻尾脫落，直接加上 r。", say:"牌兒" },
+        { kind:"erhuaMake", stem:{word:"碗兒", base:"wɑn3", emoji:"🥣"}, options:["wɑr3","wɑn3","wɑn3 er","wɑn3 ér"], correctIndex:0, explain:"「碗兒」讀 wǎnr，n 韻尾脫落，再讀成捲舌的 r。", say:"碗兒" },
+        { kind:"erhuaMake", stem:{word:"棍兒", base:"gun4", emoji:"🪄"}, options:["gur4","gun4","gun4 er","gun4 ér"], correctIndex:0, explain:"「棍兒」讀 gùnr，n 韻尾脫落，再讀成捲舌的 r。", say:"棍兒" },
+        { kind:"erhuaMake", stem:{word:"字兒", base:"zi4", emoji:"🔤"}, options:["zir4","zi4","zi4 er","zi4 ér"], correctIndex:0, explain:"「字兒」讀 zìr，韻母後面直接加上 r。", say:"字兒" },
+        { kind:"erhuaMake", stem:{word:"事兒", base:"shi4", emoji:"📋"}, options:["shir4","shi4","shi4 er","shi4 ér"], correctIndex:0, explain:"「事兒」讀 shìr，韻母後面直接加上 r。", say:"事兒" },
+        { kind:"erhuaMake", stem:{word:"曲兒", base:"qu3", emoji:"🎵"}, options:["qur3","qu3","qu3 er","qu3 ér"], correctIndex:0, explain:"「曲兒」讀 qǔr，ü 後面直接加上 r。", say:"曲兒" },
+        { kind:"erhuaMake", stem:{word:"空兒", base:"kong4", emoji:"🕳️"}, options:["kongr4","kong4","kong4 er","kong4 ér"], correctIndex:0, explain:"「空兒」讀 kòngr，ng 韻尾脫落，讀成帶鼻音的 r。", say:"空兒" },
+        { kind:"erhuaTail", stem:{word:"小麥兒", before:"xiɑo3 mɑi4", after:"xiɑo3 mɑr4"}, options:["i","n","ng","沒有不見"], correctIndex:0, explain:"「小麥兒」的 i 韻尾不見了，讀 xiǎo màr。", say:"小麥兒" },
+        { kind:"erhuaTail", stem:{word:"一輩兒", before:"yi2 bei4", after:"yi2 ber4"}, options:["i","n","ng","沒有不見"], correctIndex:0, explain:"「一輩兒」的 i 韻尾不見了，讀 yí bèr。", say:"一輩兒" },
+        { kind:"erhuaTail", stem:{word:"花籃兒", before:"huɑ1 lɑn2", after:"huɑ1 lɑr2"}, options:["n","i","ng","沒有不見"], correctIndex:0, explain:"「花籃兒」的 n 韻尾不見了，讀 huā lár。", say:"花籃兒" },
+        { kind:"erhuaTail", stem:{word:"短裙兒", before:"duɑn3 qun2", after:"duɑn3 qur2"}, options:["n","i","ng","沒有不見"], correctIndex:0, explain:"「短裙兒」的 n 韻尾不見了，讀 duǎn qúr。", say:"短裙兒" },
+        { kind:"erhuaTail", stem:{word:"藥方兒", before:"yɑo4 fɑng1", after:"yɑo4 fɑngr1"}, options:["ng","i","n","沒有不見"], correctIndex:0, explain:"「藥方兒」的 ng 韻尾不見了，讀成帶鼻音的 r，讀 yào fāngr。", say:"藥方兒" },
+        { kind:"erhuaMatch", stem:{sy:"xiɑo3 wɑnr3"}, options:["小碗兒","小丸兒","小彎兒","小玩兒"], correctIndex:0, explain:"「xiǎo wǎnr」就是「小碗兒」的兒化讀音。", say:"小碗兒" },
+        { kind:"erhuaMatch", stem:{sy:"huɑ1 pingr2"}, options:["花瓶兒","花盆兒","花棚兒","花盤兒"], correctIndex:0, explain:"「huā píngr」就是「花瓶兒」的兒化讀音。", say:"花瓶兒" },
+        { kind:"erhuaMatch", stem:{sy:"lɑn2 qiur2"}, options:["籃球兒","網球兒","皮球兒","排球兒"], correctIndex:0, explain:"「lán qiúr」就是「籃球兒」的兒化讀音。", say:"籃球兒" },
+        { kind:"erhuaMatch", stem:{sy:"xiɑo3 shur4"}, options:["小樹兒","小書兒","小數兒","小梳兒"], correctIndex:0, explain:"「xiǎo shùr」就是「小樹兒」的兒化讀音。", say:"小樹兒" },
+        { kind:"erhuaMatch", stem:{sy:"xiɑo3 hur2"}, options:["小壺兒","小虎兒","小湖兒","小戶兒"], correctIndex:0, explain:"「xiǎo húr」就是「小壺兒」的兒化讀音。", say:"小壺兒" }
+      ]
+    },
+    {
+      key:"chNeutral", name:"輕聲大挑戰", emoji:"🤫", theme:["#8b5cf6","#c084fc"], count:15,
+      sub:"輕聲的拼音、分類和找字，每種 15 題",
+      bank:[
+        { kind:"neutralPy", stem:{word:"袖子"}, options:["xiùzi","xiùzǐ","xiùzì","xiùzí"], correctIndex:0, explain:"「袖子」的「子」是名詞後綴，讀輕聲，不標調，寫成 xiùzi。", say:"袖子" },
+        { kind:"neutralPy", stem:{word:"力氣"}, options:["lìqi","lìqì","lìqǐ","lìqí"], correctIndex:0, explain:"「力氣」的「氣」讀輕聲，不標調，寫成 lìqi。", say:"力氣" },
+        { kind:"neutralPy", stem:{word:"客氣"}, options:["kèqi","kèqì","kèqǐ","kèqí"], correctIndex:0, explain:"「客氣」的「氣」讀輕聲，不標調，寫成 kèqi。", say:"客氣" },
+        { kind:"neutralPy", stem:{word:"豆腐"}, options:["dòufu","dòufǔ","dòufù","dòufú"], correctIndex:0, explain:"「豆腐」的「腐」讀輕聲，不標調，寫成 dòufu。", say:"豆腐" },
+        { kind:"neutralPy", stem:{word:"規矩"}, options:["guīju","guījǔ","guījù","guījú"], correctIndex:0, explain:"「規矩」的「矩」讀輕聲，不標調，寫成 guīju。", say:"規矩" },
+        { kind:"neutralPy", stem:{word:"故事"}, options:["gùshi","gùshì","gùshǐ","gùshí"], correctIndex:0, explain:"「故事」的「事」讀輕聲，不標調，寫成 gùshi。", say:"故事" },
+        { kind:"neutralPy", stem:{word:"月亮"}, options:["yuèliang","yuèliàng","yuèliǎng","yuèliáng"], correctIndex:0, explain:"「月亮」的「亮」讀輕聲，不標調，寫成 yuèliang。", say:"月亮" },
+        { kind:"neutralPy", stem:{word:"太陽"}, options:["tàiyang","tàiyàng","tàiyǎng","tàiyáng"], correctIndex:0, explain:"「太陽」的「陽」讀輕聲，不標調，寫成 tàiyang。", say:"太陽" },
+        { kind:"neutralSort", stem:{word:"包子"}, options:["名詞後綴（子、頭、們）","疊字詞（爸爸、看看）","助詞（的、地、得、着、了、過）","語氣詞（嗎、吧、呢）"], correctIndex:0, explain:"「包子」的「子」是名詞後綴，讀輕聲。", say:"包子" },
+        { kind:"neutralSort", stem:{word:"姐姐"}, options:["名詞後綴（子、頭、們）","疊字詞（爸爸、看看）","助詞（的、地、得、着、了、過）","語氣詞（嗎、吧、呢）"], correctIndex:1, explain:"「姐姐」是疊字詞，第二個字讀輕聲。", say:"姐姐" },
+        { kind:"neutralSort", stem:{word:"輕輕地"}, options:["名詞後綴（子、頭、們）","疊字詞（爸爸、看看）","助詞（的、地、得、着、了、過）","語氣詞（嗎、吧、呢）"], correctIndex:2, explain:"「輕輕地」的「地」是助詞，讀輕聲。", say:"輕輕地" },
+        { kind:"neutralSort", stem:{word:"來吧"}, options:["名詞後綴（子、頭、們）","疊字詞（爸爸、看看）","助詞（的、地、得、着、了、過）","語氣詞（嗎、吧、呢）"], correctIndex:3, explain:"「來吧」的「吧」是語氣詞，讀輕聲。", say:"來吧" },
+        { kind:"neutralSort", stem:{word:"骨頭"}, options:["名詞後綴（子、頭、們）","疊字詞（爸爸、看看）","助詞（的、地、得、着、了、過）","語氣詞（嗎、吧、呢）"], correctIndex:0, explain:"「骨頭」的「頭」是名詞後綴，讀輕聲。", say:"骨頭" },
+        { kind:"neutralWhich", stem:{chars:["尾","巴"]}, options:["巴","尾","都不是","的"], correctIndex:0, explain:"「尾巴」的「巴」讀輕聲。", say:"尾巴" },
+        { kind:"neutralWhich", stem:{chars:["糊","塗"]}, options:["塗","糊","都不是","子"], correctIndex:0, explain:"「糊塗」的「塗」讀輕聲。", say:"糊塗" },
+        { kind:"neutralWhich", stem:{chars:["打","量"]}, options:["量","打","都不是","頭"], correctIndex:0, explain:"「打量」的「量」讀輕聲。", say:"打量" },
+        { kind:"neutralWhich", stem:{chars:["打","算"]}, options:["算","打","都不是","們"], correctIndex:0, explain:"「打算」的「算」讀輕聲。", say:"打算" },
+        { kind:"neutralWhich", stem:{chars:["意","思"]}, options:["思","意","都不是","了"], correctIndex:0, explain:"「意思」的「思」讀輕聲。", say:"意思" }
+      ]
+    }
+  ]
+};
+/* 拼音互動樂園 — 繪本插畫對照表（鍵＝原 emoji 圖示） */
+var PIC = {
+"👍":"https://gips3.baidu.com/it/u=2143677781,1486051923&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🚂":"https://gips2.baidu.com/it/u=1961561197,2413295632&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🗨️":"https://gips3.baidu.com/it/u=3782751937,2249121645&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"💭":"https://gips0.baidu.com/it/u=3443307982,3745191046&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🎤":"https://gips1.baidu.com/it/u=1951427986,928469325&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧑💼":"https://gips2.baidu.com/it/u=4124951647,2845844333&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🏛️":"https://gips0.baidu.com/it/u=3940676571,3274588302&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🛡️":"https://gips2.baidu.com/it/u=994554706,1479975019&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐓":"https://gips3.baidu.com/it/u=913108700,4058074354&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐟":"https://gips0.baidu.com/it/u=3053252959,2764115941&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👨":"https://gips0.baidu.com/it/u=1839974138,1970291195&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👩":"https://gips2.baidu.com/it/u=2585738470,2682872254&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🙋":"https://gips2.baidu.com/it/u=4228573439,3674560470&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👵":"https://gips2.baidu.com/it/u=941907200,815892212&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🦢":"https://gips3.baidu.com/it/u=556142279,698780294&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👦":"https://gips0.baidu.com/it/u=1930576442,2621550545&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🏞️":"https://gips3.baidu.com/it/u=1462093939,2302743343&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👂":"https://gips0.baidu.com/it/u=274555241,686091464&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"✌️":"https://gips1.baidu.com/it/u=2632079636,3290168169&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👶":"https://gips2.baidu.com/it/u=2230561686,4011846196&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🐘":"https://gips2.baidu.com/it/u=3578782753,4245703391&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"😮":"https://gips0.baidu.com/it/u=3970785105,13240848&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👕":"https://gips2.baidu.com/it/u=2071298060,3756382335&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐦":"https://gips2.baidu.com/it/u=1890891375,1304491741&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐜":"https://gips1.baidu.com/it/u=3806448339,140478815&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💡":"https://gips2.baidu.com/it/u=1963535735,3284427758&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"✋":"https://gips3.baidu.com/it/u=3451423244,1154461795&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐰":"https://gips2.baidu.com/it/u=3761044441,587344591&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌧️":"https://gips1.baidu.com/it/u=1069327910,150678983&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💎":"https://gips1.baidu.com/it/u=2055653675,2052925377&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👧":"https://gips3.baidu.com/it/u=120715193,4260162419&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👴":"https://gips3.baidu.com/it/u=644915811,3892342501&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💦":"https://gips1.baidu.com/it/u=3810816281,2636048078&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"✍️":"https://gips2.baidu.com/it/u=969501333,1317372827&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧘":"https://gips0.baidu.com/it/u=1451657338,37750720&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"✏️":"https://gips1.baidu.com/it/u=779183641,2253908612&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👖":"https://gips3.baidu.com/it/u=1491555869,1971822189&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"⚽":"https://gips0.baidu.com/it/u=1487913869,2045678414&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍚":"https://gips0.baidu.com/it/u=2839354431,876573241&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌳":"https://gips1.baidu.com/it/u=4184918131,3504725336&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🕊️":"https://gips1.baidu.com/it/u=708967355,3314102145&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪓":"https://gips1.baidu.com/it/u=4190025886,84487168&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🐴":"https://gips2.baidu.com/it/u=3184095045,2304853310&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎁":"https://gips1.baidu.com/it/u=2512644522,4259448586&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⭐":"https://gips3.baidu.com/it/u=3391314968,1542735977&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🥛":"https://gips0.baidu.com/it/u=4113353380,4262698074&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"😄":"https://gips3.baidu.com/it/u=3600500342,3145158517&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🔪":"https://gips3.baidu.com/it/u=1071526546,328574705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧒":"https://gips2.baidu.com/it/u=318317354,1198649650&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍑":"https://gips0.baidu.com/it/u=990715902,331782610&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐮":"https://gips3.baidu.com/it/u=1344226148,3843349727&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🟫":"https://gips2.baidu.com/it/u=468115807,1610111761&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"6️⃣":"https://gips0.baidu.com/it/u=1205104745,3829329978&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🔵":"https://gips1.baidu.com/it/u=2811302917,3307413262&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐸":"https://gips3.baidu.com/it/u=2969964463,3869889043&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🥤":"https://gips2.baidu.com/it/u=1686676567,2516868099&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐶":"https://gips2.baidu.com/it/u=2034881956,2879682892&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🖼️":"https://gips1.baidu.com/it/u=1181885569,1283628913&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"😭":"https://gips1.baidu.com/it/u=2147320028,2389340743&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👄":"https://gips1.baidu.com/it/u=2592525553,3910935733&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🔥":"https://gips0.baidu.com/it/u=4041135288,4181416271&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌸":"https://gips1.baidu.com/it/u=34585147,3192097814&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧱":"https://gips2.baidu.com/it/u=3693973802,3352063940&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"♟️":"https://gips1.baidu.com/it/u=28382231,1489359724&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🚿":"https://gips1.baidu.com/it/u=3730313500,1136126133&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐔":"https://gips0.baidu.com/it/u=290645598,2312265459&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌼":"https://gips3.baidu.com/it/u=3046919350,451904497&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"9️⃣":"https://gips3.baidu.com/it/u=2060617005,276077638&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"7️⃣":"https://gips0.baidu.com/it/u=3861247983,3357170913&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🚶":"https://gips2.baidu.com/it/u=2098140572,2601945406&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍉":"https://gips2.baidu.com/it/u=3978498531,617536872&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"❄️":"https://gips0.baidu.com/it/u=866980954,2587895016&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👟":"https://gips2.baidu.com/it/u=2766849277,3070433622&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧃":"https://gips3.baidu.com/it/u=3954807463,1838355485&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👩‍🏫":"https://gips1.baidu.com/it/u=2414077274,1412709383&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎂":"https://gips1.baidu.com/it/u=3188391367,2524193028&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎍":"https://gips2.baidu.com/it/u=1485463334,3657149131&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🚗":"https://gips3.baidu.com/it/u=3226542914,2479601932&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍵":"https://gips1.baidu.com/it/u=1362350255,2467746593&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📏":"https://gips1.baidu.com/it/u=682458407,3735674448&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📖":"https://gips3.baidu.com/it/u=2466989051,3653122715&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🏖️":"https://gips1.baidu.com/it/u=2926546235,1681881719&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"☀️":"https://gips1.baidu.com/it/u=3969270407,774451147&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧍":"https://gips1.baidu.com/it/u=699557069,2010360676&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍖":"https://gips3.baidu.com/it/u=2317719491,2285858982&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🔤":"https://gips0.baidu.com/it/u=1035792740,1570787296&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💬":"https://gips1.baidu.com/it/u=2687164205,3574851402&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🤔":"https://gips2.baidu.com/it/u=4199606840,949027543&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🟣":"https://gips1.baidu.com/it/u=1426562282,1416735864&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌅":"https://gips2.baidu.com/it/u=2146557907,876441596&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧽":"https://gips2.baidu.com/it/u=3972770051,3937952995&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🌿":"https://gips2.baidu.com/it/u=3138185013,913512384&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🥬":"https://gips2.baidu.com/it/u=2442531963,2223937859&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"4️⃣":"https://gips2.baidu.com/it/u=338343373,55408874&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"☂️":"https://gips0.baidu.com/it/u=3656857280,3434486202&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"3️⃣":"https://gips3.baidu.com/it/u=2352362979,1723188488&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎨":"https://gips3.baidu.com/it/u=1389410238,2447158165&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🛩️":"https://gips1.baidu.com/it/u=544092980,1629012639&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📈":"https://gips2.baidu.com/it/u=2198945785,4056910982&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⚪":"https://gips2.baidu.com/it/u=2300183678,2687070140&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"⚫":"https://gips0.baidu.com/it/u=1350823070,3321561304&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐱":"https://gips1.baidu.com/it/u=1680620649,2913204382&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🗣️":"https://gips1.baidu.com/it/u=2103271650,2991525867&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📝":"https://gips1.baidu.com/it/u=3200858865,3113900431&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"❓":"https://gips2.baidu.com/it/u=2749330987,174832027&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🏫":"https://gips0.baidu.com/it/u=2835377234,4231589299&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🚪":"https://gips3.baidu.com/it/u=2061429280,2876397427&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪵":"https://gips1.baidu.com/it/u=4157029301,579028252&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🥚":"https://gips3.baidu.com/it/u=3007369561,1729667996&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌬️":"https://gips3.baidu.com/it/u=3142681152,3951743807&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌱":"https://gips1.baidu.com/it/u=3370913866,2634764218&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪣":"https://gips2.baidu.com/it/u=1534657803,642384064&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📕":"https://gips1.baidu.com/it/u=1211602197,3809343656&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"✅":"https://gips2.baidu.com/it/u=1053890451,32918263&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍲":"https://gips3.baidu.com/it/u=1594335595,3798458308&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⬛":"https://gips1.baidu.com/it/u=4085670959,2333766282&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🙏":"https://gips3.baidu.com/it/u=2990123257,3060012772&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🥶":"https://gips3.baidu.com/it/u=3135211853,3925517399&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💪":"https://gips0.baidu.com/it/u=3429195932,1652158675&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"➕":"https://gips1.baidu.com/it/u=876483050,3852786533&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐉":"https://gips0.baidu.com/it/u=1870889914,4249570982&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🔴":"https://gips2.baidu.com/it/u=1992059808,136960670&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🦆":"https://gips3.baidu.com/it/u=3948362185,428337557&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👹":"https://gips2.baidu.com/it/u=3939289971,253417608&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🥥":"https://gips3.baidu.com/it/u=3611044798,358035107&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍂":"https://gips0.baidu.com/it/u=2261697500,2086084270&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🏠":"https://gips3.baidu.com/it/u=2794585007,3612107894&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🦐":"https://gips1.baidu.com/it/u=4280039922,2021536580&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"⌚":"https://gips0.baidu.com/it/u=3738532911,1254288839&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍃":"https://gips2.baidu.com/it/u=2209347644,3966467232&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🙇":"https://gips1.baidu.com/it/u=2156838501,2598659935&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎆":"https://gips3.baidu.com/it/u=1311414633,2539727781&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🎵":"https://gips2.baidu.com/it/u=1521410263,3817436095&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🐑":"https://gips2.baidu.com/it/u=3011776288,1537478048&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🦅":"https://gips3.baidu.com/it/u=469356405,1266573520&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🤗":"https://gips1.baidu.com/it/u=345696800,301290214&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"☁️":"https://gips2.baidu.com/it/u=2279200150,906959608&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⚡":"https://gips3.baidu.com/it/u=1416667942,2323467671&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👁️":"https://gips1.baidu.com/it/u=2765516837,3201568495&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📅":"https://gips3.baidu.com/it/u=1281101579,1934882688&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👪":"https://gips2.baidu.com/it/u=1539627089,2434359025&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌡️":"https://gips3.baidu.com/it/u=3817914217,1147591752&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🟡":"https://gips2.baidu.com/it/u=566689873,2735394421&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌕":"https://gips0.baidu.com/it/u=3695817507,3692675660&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📚":"https://gips3.baidu.com/it/u=3745235757,1740528349&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💤":"https://gips3.baidu.com/it/u=983725326,76395238&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🎖️":"https://gips1.baidu.com/it/u=2627983327,3222849822&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👗":"https://gips0.baidu.com/it/u=1435934679,3905625038&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"📢":"https://gips3.baidu.com/it/u=3824843579,2032875305&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👥":"https://gips0.baidu.com/it/u=3715372623,1007380981&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎈":"https://gips2.baidu.com/it/u=724123317,2070429274&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌷":"https://gips3.baidu.com/it/u=3445449120,2529183747&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐻":"https://gips0.baidu.com/it/u=171021955,2422127571&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🐣":"https://gips3.baidu.com/it/u=2328662620,1547536359&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"↔️":"https://gips1.baidu.com/it/u=506860767,227321106&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🙂":"https://gips0.baidu.com/it/u=3519436423,3812286652&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🔢":"https://gips2.baidu.com/it/u=2068748491,2098077525&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍎":"https://gips1.baidu.com/it/u=702614729,191763992&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"💧":"https://gips2.baidu.com/it/u=2420638945,3256988487&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧎":"https://gips1.baidu.com/it/u=4202695282,3227122489&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🕸️":"https://gips3.baidu.com/it/u=3136031606,3416594558&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⛵":"https://gips3.baidu.com/it/u=511554088,471247369&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🔄":"https://gips0.baidu.com/it/u=1524241164,3951257418&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⭕":"https://gips0.baidu.com/it/u=192136061,1022520379&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🌈":"https://gips1.baidu.com/it/u=823000006,3657276103&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎐":"https://gips3.baidu.com/it/u=3433651640,1910075532&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🧵":"https://gips0.baidu.com/it/u=2253718712,223485998&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"😠":"https://gips3.baidu.com/it/u=3176528955,844110753&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👋":"https://gips0.baidu.com/it/u=978418373,1515049287&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🙅":"https://gips2.baidu.com/it/u=1099462105,5422450&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪑":"https://gips3.baidu.com/it/u=1085474736,3011462303&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪨":"https://gips3.baidu.com/it/u=4057842,936088390&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🛒":"https://gips3.baidu.com/it/u=3267844985,3415688301&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪞":"https://gips3.baidu.com/it/u=3367099982,2437930119&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🐯":"https://gips0.baidu.com/it/u=114095311,2159713103&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🏺":"https://gips3.baidu.com/it/u=1460251607,3033333317&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🥇":"https://gips2.baidu.com/it/u=2888096542,3930497767&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎒":"https://gips0.baidu.com/it/u=954608958,426733005&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🏢":"https://gips2.baidu.com/it/u=4118952969,286272406&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🤝":"https://gips3.baidu.com/it/u=4167887710,437891931&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"☝️":"https://gips0.baidu.com/it/u=498922049,3291479405&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎯":"https://gips1.baidu.com/it/u=899791270,847335649&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"📆":"https://gips0.baidu.com/it/u=3164346655,4094463655&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⏳":"https://gips0.baidu.com/it/u=1676136932,3327251839&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"➡️":"https://gips2.baidu.com/it/u=1786720494,3117111014&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍰":"https://gips3.baidu.com/it/u=1440895046,4124955493&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👯":"https://gips2.baidu.com/it/u=3255208743,2762799307&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"👀":"https://gips1.baidu.com/it/u=4273600435,1441407384&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🆚":"https://gips0.baidu.com/it/u=32962312,111712293&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"⛔":"https://gips3.baidu.com/it/u=3796495743,1635585332&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍽️":"https://gips1.baidu.com/it/u=2500812145,2132790860&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"👓":"https://gips1.baidu.com/it/u=2510242282,13377324&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"❌":"https://gips3.baidu.com/it/u=3878660379,3140757476&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🍐":"https://gips3.baidu.com/it/u=1397443218,2217153125&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🫏":"https://gips0.baidu.com/it/u=1356033610,4065483890&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🪀":"https://gips0.baidu.com/it/u=591470595,2976431360&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152",
+"🌭":"https://gips0.baidu.com/it/u=1476731544,246698021&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🏷️":"https://gips3.baidu.com/it/u=1700361447,2681189166&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024",
+"🎬":"https://gips1.baidu.com/it/u=338107797,297428046&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1024&h=1024"
+};
+
+/* ============================================================
+   拼音專題（小二進階）：聲調、變調、兒化、輕聲
+   每個專題＝教學頁 ＋ 3 種遊戲（每種 15 題，題庫不重複）
+   規則參考：香港中文大學「普樂網」普通話自學平台
+   ============================================================ */
+var TOPICS = [
+  {
+    id:101, no:"專題一", title:"聲調", emoji:"🎵", kind:"tone",
+    theme:["#ff8b5a","#ffbf3f"],
+    teach:{
+      lead:"普通話有四個聲調。同一個音節，聲調不同，意思就不同。",
+      toneCards:[
+        ["一聲","ˉ","mɑ1","媽","👩","又高又平，像一條平平的線"],
+        ["二聲","ˊ","mɑ2","麻","🧵","由低向高升，像上山坡"],
+        ["三聲","ˇ","mɑ3","馬","🐴","先降後升，像下坡又上坡"],
+        ["四聲","ˋ","mɑ4","罵","😠","由高向下降，像下山坡"]
+      ],
+      rules:[
+        ["🅰️","有 ɑ 先找 ɑ：mɑ 的調號標在 ɑ 上 → mɑ̄、mɑ́、mɑ̌、mɑ̀"],
+        ["🔍","沒有 ɑ，就找 o、e：guo → guó，ge → gé"],
+        ["➡️","i、u 並列，標在後面：liu → liú，hui → huí"],
+        ["1️⃣","只有一個韻母，就標在它上面：wɑ → wá"]
+      ],
+      tip:"聲調符號一定要標在主要韻母上。讀準四聲，字才讀得對！"
+    },
+    modes:[
+      { key:"tonePlace", name:"調號放哪裏", emoji:"📍", theme:["#f97316","#fb923c"],
+        sub:"聲調符號要標在哪一個字母上？",
+        items:[["hui","i"],["liu","u"],["guo","o"],["kou","o"],["gɑo","ɑ"],["gei","e"],
+               ["dui","i"],["huo","o"],["lou","o"],["mei","e"],["diu","u"],["tou","o"],
+               ["gui","i"],["pei","e"],["zou","o"],["hɑo","ɑ"],["kuɑ","ɑ"],["huɑ","ɑ"],
+               ["hɑi","ɑ"],["dɑi","ɑ"]] },
+      { key:"toneName", name:"聲調認一認", emoji:"🔔", theme:["#8b5cf6","#7c4dff"],
+        sub:"這一個音節讀第幾聲？",
+        items:[["mɑ",1],["mɑ",2],["mɑ",3],["mɑ",4],["huɑ",1],["huɑ",4],["shu",1],["shu",3],
+               ["yun",2],["dɑ",4],["xiɑo",3],["fei",1],["he",2],["yu",4],["mu",3],["jin",1],
+               ["shɑn",1],["shui",3],["tɑi",4],["xu",3]] },
+      { key:"toneOrder", name:"聲調排排隊", emoji:"🚩", theme:["#22b573","#14a06a"],
+        sub:"三個字連在一起，它們的聲調順序是？",
+        items:[
+          ["爸","媽","我",4,1,3],["鵝","河","耳",2,2,3],["大","象","馬",4,4,3],
+          ["花","鳥","魚",1,3,2],["雲","雨","雪",2,3,3],["山","河","海",1,2,3],
+          ["東","南","西",1,2,1],["日","月","星",4,4,1],["牛","馬","羊",2,3,2],
+          ["貓","狗","兔",1,3,4],["紅","黃","綠",2,2,4],["六","七","八",4,1,1],
+          ["大","中","小",4,1,3],["老","師","好",3,1,3],["朋","友","多",2,3,1],
+          ["早","上","好",3,4,3],["手","足","口",3,2,3],["春","夏","秋",1,4,1]
+        ] }
+    ]
+  },
+  {
+    id:102, no:"專題二", title:"變調", emoji:"🔀", kind:"sandhi",
+    theme:["#22b573","#7ed957"],
+    teach:{
+      lead:"有些字連在一起讀的時候，聲調會改變，這叫「變調」。我們一起來看看三種常見的變調。",
+      blocks:[
+        { title:"① 上聲變調（第三聲的變調）", emoji:"3️⃣",
+          demoGroups:[
+            { rule:"上聲單用、在詞尾或句尾", out:"讀全上聲", emoji:"3️⃣",
+              demos:[["好","hɑo3","👍"],["走","zou3","🚶"],["我","wo3","🙋"],
+                     ["買","mɑi3","🛒"],["美","mei3","🪞"]] },
+            { rule:"上聲在第一、二、四聲或輕聲前面", out:"讀半上聲（半三聲）", emoji:"➗",
+              demos:[["火車","huo3 che1","🚂"],["語言","yu3 yɑn2","🗨️"],
+                     ["討論","tɑo3 lun4","💭"],["耳朵","er3 duo5","👂"],
+                     ["眼睛","yɑn3 jing5","👁️"]] },
+            { rule:"兩個上聲相連", out:"前一個讀第二聲", emoji:"✌️",
+              demos:[["你好","ni3 hɑo3 → ni2 hɑo3","👋"],["手錶","shou3 biɑo3 → shou2 biɑo3","⌚"],
+                     ["演講","yɑn3 jiɑng3 → yɑn2 jiɑng3","🎤"],["水果","shui3 guo3 → shui2 guo3","🍉"],
+                     ["老虎","lɑo3 hu3 → lɑo2 hu3","🐯"]] },
+            { rule:"三個上聲相連（雙單格）", out:"前兩個讀第二聲", emoji:"🏛️",
+              demos:[["展覽館","zhɑn3 lɑn3 guɑn3 → zhɑn2 lɑn2 guɑn3","🏛️"],
+                     ["跑馬場","pɑo3 mɑ3 chɑng3 → pɑo2 mɑ2 chɑng3","🐴"],
+                     ["演講稿","yɑn3 jiɑng3 gɑo3 → yɑn2 jiɑng2 gɑo3","📝"],
+                     ["洗臉水","xi3 liɑn3 shui3 → xi2 liɑn2 shui3","💦"],
+                     ["手寫體","shou3 xie3 ti3 → shou2 xie2 ti3","✍️"]] },
+            { rule:"三個上聲相連（單雙格）", out:"第一個半上聲、第二個第二聲", emoji:"🛡️",
+              demos:[["很勇敢","hen3 yong3 gɑn3 → hen3 yong2 gɑn3","🛡️"],
+                     ["小老虎","xiɑo3 lɑo3 hu3 → xiɑo3 lɑo2 hu3","🐯"],
+                     ["好領導","hɑo3 ling3 dɑo3 → hɑo3 ling2 dɑo3","🧑💼"],
+                     ["老古董","lɑo3 gu3 dong3 → lɑo3 gu2 dong3","🏺"],
+                     ["很了解","hen3 liɑo3 jie3 → hen3 liɑo2 jie3","💡"]] }
+          ],
+          note:"上聲單用、在詞尾或句尾，讀全上聲；在其他聲調前面，只讀前半，叫「半上聲（半三聲）」，普樂網用字母 L 來表示。兩個上聲相連，前一個讀第二聲；三個上聲相連，再分「雙單格」和「單雙格」。",
+          table:[["上聲在哪裏","上聲怎麼讀","例子（原調 → 讀音）"],
+                 ["單用、詞尾、句尾","讀全上聲（原調）","好 hɑo3"],
+                 ["在第一聲前","讀半上聲（半三聲）","火車 huo3 che1"],
+                 ["在第二聲前","讀半上聲（半三聲）","語言 yu3 yɑn2"],
+                 ["在第四聲前","讀半上聲（半三聲）","討論 tɑo3 lun4"],
+                 ["在輕聲前","讀半上聲（半三聲）","耳朵 er3 duo5"],
+                 ["兩個上聲相連","前一個讀第二聲","你好 ni3 hɑo3 → ni2 hɑo3"],
+                 ["三個上聲相連（雙單格）","前兩個讀第二聲","展覽館 zhɑn3 lɑn3 guɑn3 → zhɑn2 lɑn2 guɑn3"],
+                 ["三個上聲相連（單雙格）","第一個半上聲，第二個第二聲","很勇敢 hen3 yong3 gɑn3 → hen3 yong2 gɑn3"]] },
+        { title:"② 「一」的變調", emoji:"1️⃣",
+          demoGroups:[
+            { rule:"「一」是序數，或單獨唸", out:"讀原調 yī", emoji:"1️⃣",
+              demos:[["第一","yi1 → di4 yi1","🥇"],["一月","yi1 → yi1 yue4","📅"],
+                     ["一年級","yi1 → yi1 niɑn2 ji2","🎒"],["一樓","yi1 → yi1 lou2","🏢"],
+                     ["一等獎","yi1 → yi1 deng3 jiɑng3","🎖️"]] },
+            { rule:"「一」在詞句末尾", out:"讀原調 yī", emoji:"🔚",
+              demos:[["統一","yi1 → tong3 yi1","🤝"],["唯一","yi1 → wei2 yi1","☝️"],
+                     ["專一","yi1 → zhuɑn1 yi1","🎯"],["星期一","yi1 → xing1 qi1 yi1","📆"],
+                     ["始終如一","yi1 → shi3 zhong1 ru2 yi1","⏳"]] },
+            { rule:"「一」在第一、二、三聲前", out:"讀第四聲 yì", emoji:"⬆️",
+              demos:[["一天","yi1 → yi4 tiɑn1","☀️"],["一直","yi1 → yi4 zhi2","➡️"],
+                     ["一起","yi1 → yi4 qi3","👥"],["一般","yi1 → yi4 bɑn1","↔️"],
+                     ["一點","yi1 → yi4 diɑn3","🔴"]] },
+            { rule:"「一」在第四聲前", out:"讀第二聲 yí", emoji:"2️⃣",
+              demos:[["一件","yi1 → yi2 jiɑn4","👕"],["一半","yi1 → yi2 bɑn4","🍰"],
+                     ["一定","yi1 → yi2 ding4","✅"],["一樣","yi1 → yi2 yɑng4","👯"],
+                     ["一律","yi1 → yi2 lü4","📏"]] },
+            { rule:"「一」夾在重疊式動詞之間", out:"讀次輕聲", emoji:"🔁",
+              demos:[["看一看","yi1 → kɑn4 yi5 kɑn4","👀"],["聽一聽","yi1 → ting1 yi5 ting1","👂"],
+                     ["談一談","yi1 → tɑn2 yi5 tɑn2","💬"],["走一走","yi1 → zou3 yi5 zou3","🚶"],
+                     ["想一想","yi1 → xiɑng3 yi5 xiɑng3","🤔"]] }
+          ],
+          note:"「一」的原調是第一聲。單唸、序數或詞句末尾讀原調 yī；後面是第四聲時變讀第二聲 yí；後面是第一、二、三聲時變讀第四聲 yì；夾在重疊式動詞之間讀次輕聲 yi。",
+          table:[["「一」在哪裏","「一」怎麼讀","例子（原調 → 讀音）"],
+                 ["序數、單唸","讀原調第一聲 yī","一一得一 yi1 yi1 de2 yi1"],
+                 ["詞句末尾","讀原調第一聲 yī","統一 tong3 yi1"],
+                 ["第一聲、第二聲、第三聲前","讀第四聲 yì","一天 yi1 → yi4 tiɑn1"],
+                 ["第四聲前","讀第二聲 yí","一件 yi1 → yi2 jiɑn4"],
+                 ["夾在重疊式動詞之間","讀次輕聲 yi","看一看 kɑn4 yi5 kɑn4"]] },
+        { title:"③ 「不」的變調", emoji:"🚫",
+          demoGroups:[
+            { rule:"「不」單用、在詞句末尾，或後面是陰平、陽平、上聲", out:"讀原調 bù", emoji:"4️⃣",
+              demos:[["不多","bu4 → bu4 duo1","🔢"],["不好","bu4 → bu4 hɑo3","😭"],
+                     ["不同","bu4 → bu4 tong2","🆚"],["不想","bu4 → bu4 xiɑng3","🙅"],
+                     ["不高","bu4 → bu4 gɑo1","📏"]] },
+            { rule:"「不」在第四聲前", out:"讀第二聲 bú", emoji:"2️⃣",
+              demos:[["不要","bu4 → bu2 yɑo4","✋"],["不是","bu4 → bu2 shi4","❌"],
+                     ["不必","bu4 → bu2 bi4","🙂"],["不對","bu4 → bu2 dui4","⛔"],
+                     ["不怕","bu4 → bu2 pɑ4","💪"]] },
+            { rule:"「不」夾在動詞、形容詞之間", out:"讀次輕聲", emoji:"🔁",
+              demos:[["去不去","bu4 → qu4 bu5 qu4","🔄"],["吃不吃","bu4 → chi1 bu5 chi1","🍚"],
+                     ["好不好","bu4 → hɑo3 bu5 hɑo3","👍"],["美不美","bu4 → mei3 bu5 mei3","🌸"],
+                     ["來不來","bu4 → lɑi2 bu5 lɑi2","🚶"]] },
+            { rule:"「不」夾在動詞補語之間", out:"讀次輕聲", emoji:"🙇",
+              demos:[["對不起","bu4 → dui4 bu5 qi3","🙇"],["吃不消","bu4 → chi1 bu5 xiɑo1","🍽️"],
+                     ["看不清","bu4 → kɑn4 bu5 qing1","👓"],["看不懂","bu4 → kɑn4 bu5 dong3","❓"],
+                     ["坐不住","bu4 → zuo4 bu5 zhu4","🪑"]] }
+          ],
+          note:"「不」的原調是第四聲。單用或在詞句末尾讀原調 bù；後面是第一、二、三聲時也讀原調 bù；後面是第四聲時變讀第二聲 bú；夾在動詞、形容詞之間或動詞補語之間讀次輕聲 bu。",
+          table:[["「不」在哪裏","「不」怎麼讀","例子（原調 → 讀音）"],
+                 ["單用、詞句末尾","讀原調第四聲 bù","偏不 piɑn1 bu4"],
+                 ["第一聲、第二聲、第三聲前","讀原調第四聲 bù","不好 bu4 hɑo3"],
+                 ["第四聲前","讀第二聲 bú","不要 bu4 → bu2 yɑo4"],
+                 ["夾在動詞、形容詞之間","讀次輕聲 bu","去不去 qu4 bu5 qu4"],
+                 ["夾在動詞補語之間","讀次輕聲 bu","對不起 dui4 bu5 qi3"]] }
+      ],
+      tip:"變調只是讀音改變，寫拼音的時候一般還是標原來的聲調。"
+    },
+    modes:[
+      { key:"sandhi3", name:"上聲變調", emoji:"3️⃣", theme:["#06b6d4","#3b82f6"],
+        sub:"這個詞語的第一個上聲字，要怎麼讀？",
+        items:[
+          ["你好","ni3 hɑo3","第二聲","「你」在另一個上聲「好」前面，要變讀第二聲。"],
+          ["很好","hen3 hɑo3","第二聲","「很」在上聲「好」前面，要變讀第二聲。"],
+          ["老虎","lɑo3 hu3","第二聲","「老」在上聲「虎」前面，要變讀第二聲。"],
+          ["水果","shui3 guo3","第二聲","「水」在上聲「果」前面，要變讀第二聲。"],
+          ["手錶","shou3 biɑo3","第二聲","「手」在上聲「錶」前面，要變讀第二聲。"],
+          ["演講","yɑn3 jiɑng3","第二聲","「演」在上聲「講」前面，要變讀第二聲。"],
+          ["選舉","xuɑn3 ju3","第二聲","「選」在上聲「舉」前面，要變讀第二聲。"],
+          ["了解","liɑo3 jie3","第二聲","「了」在上聲「解」前面，要變讀第二聲。"],
+          ["火車","huo3 che1","半上聲（半三聲）","「火」在第一聲「車」前面，只讀前半，讀半上聲。"],
+          ["語言","yu3 yɑn2","半上聲（半三聲）","「語」在第二聲「言」前面，只讀前半，讀半上聲。"],
+          ["討論","tɑo3 lun4","半上聲（半三聲）","「討」在第四聲「論」前面，只讀前半，讀半上聲。"],
+          ["耳朵","er3 duo5","半上聲（半三聲）","「耳」在輕聲「朵」前面，只讀前半，讀半上聲。"],
+          ["眼睛","yɑn3 jing5","半上聲（半三聲）","「眼」在輕聲「睛」前面，只讀前半，讀半上聲。"],
+          ["好","hɑo3","全上聲（第三聲）","「好」單獨讀，不在別的字前面，讀原來的全上聲。"],
+          ["展覽館","zhɑn3 lɑn3 guɑn3","第二聲","「展覽館」是雙音節加單音節，前兩個上聲都變讀第二聲。"],
+          ["跑馬場","pɑo3 mɑ3 chɑng3","第二聲","「跑馬場」是雙音節加單音節，前兩個上聲都變讀第二聲。"],
+          ["很勇敢","hen3 yong3 gɑn3","半上聲（半三聲）","「很勇敢」是單音節加雙音節，第一個字讀半上聲，第二個字變讀第二聲。"],
+          ["買保險","mɑi3 bɑo3 xiɑn3","半上聲（半三聲）","「買保險」是單音節加雙音節，第一個字讀半上聲，第二個字變讀第二聲。"]
+        ] },
+      { key:"sandhi1", name:"「一」的變調", emoji:"1️⃣", theme:["#f59e0b","#ef4444"],
+        sub:"「一」在這一個詞語中讀甚麼？",
+        items:[
+          ["一天",4,"yì tiɑ̄n","「一」在陰平（第一聲）「天」前面，變讀第四聲 yì。"],
+          ["一般",4,"yì bɑ̄n","「一」在陰平（第一聲）「般」前面，變讀第四聲 yì。"],
+          ["一生",4,"yì shēng","「一」在陰平（第一聲）「生」前面，變讀第四聲 yì。"],
+          ["一直",4,"yì zhí","「一」在陽平（第二聲）「直」前面，變讀第四聲 yì。"],
+          ["一時",4,"yì shí","「一」在陽平（第二聲）「時」前面，變讀第四聲 yì。"],
+          ["一同",4,"yì tóng","「一」在陽平（第二聲）「同」前面，變讀第四聲 yì。"],
+          ["一起",4,"yì qǐ","「一」在上聲（第三聲）「起」前面，變讀第四聲 yì。"],
+          ["一點",4,"yì diɑ̌n","「一」在上聲（第三聲）「點」前面，變讀第四聲 yì。"],
+          ["一手",4,"yì shǒu","「一」在上聲（第三聲）「手」前面，變讀第四聲 yì。"],
+          ["一件",2,"yí jiɑ̀n","「一」在去聲（第四聲）「件」前面，變讀第二聲 yí。"],
+          ["一半",2,"yí biɑ̀n","「一」在去聲（第四聲）「半」前面，變讀第二聲 yí。"],
+          ["一定",2,"yí dìng","「一」在去聲（第四聲）「定」前面，變讀第二聲 yí。"],
+          ["一樣",2,"yí yɑ̀ng","「一」在去聲（第四聲）「樣」前面，變讀第二聲 yí。"],
+          ["一律",2,"yí lǜ","「一」在去聲（第四聲）「律」前面，變讀第二聲 yí。"],
+          ["第一",1,"dì yī","「一」是序數，讀原調陰平 yī。"],
+          ["統一",1,"tǒng yī","「一」在詞句末尾，讀原調陰平 yī。"],
+          ["唯一",1,"wéi yī","「一」在詞句末尾，讀原調陰平 yī。"],
+          ["星期一",1,"xīng qī yī","「一」在詞句末尾，讀原調陰平 yī。"],
+          ["始終如一",1,"shǐ zhōng rú yī","「一」在詞句末尾，讀原調陰平 yī。"],
+          ["聽一聽",5,"tīng yi tīng","「一」夾在重疊式動詞之間，讀次輕聲。"],
+          ["看一看",5,"kɑ̀n yi kɑ̀n","「一」夾在重疊式動詞之間，讀次輕聲。"],
+          ["談一談",5,"tɑ́n yi tɑ́n","「一」夾在重疊式動詞之間，讀次輕聲。"],
+          ["走一走",5,"zǒu yi zǒu","「一」夾在重疊式動詞之間，讀次輕聲。"]
+        ] },
+      { key:"sandhiBu", name:"「不」的變調", emoji:"🚫", theme:["#8b5cf6","#ec4899"],
+        sub:"「不」在這一個詞語中讀甚麼？",
+        items:[
+          ["不多",4,"bù duō","「不」在陰平（第一聲）「多」前面，讀原調去聲 bù。"],
+          ["不吃",4,"bù chī","「不」在陰平（第一聲）「吃」前面，讀原調去聲 bù。"],
+          ["不高",4,"bù gɑ̄o","「不」在陰平（第一聲）「高」前面，讀原調去聲 bù。"],
+          ["不單",4,"bù dɑ̄n","「不」在陰平（第一聲）「單」前面，讀原調去聲 bù。"],
+          ["不同",4,"bù tóng","「不」在陽平（第二聲）「同」前面，讀原調去聲 bù。"],
+          ["不來",4,"bù lái","「不」在陽平（第二聲）「來」前面，讀原調去聲 bù。"],
+          ["不然",4,"bù rɑ́n","「不」在陽平（第二聲）「然」前面，讀原調去聲 bù。"],
+          ["不想",4,"bù xiɑ̌ng","「不」在上聲（第三聲）「想」前面，讀原調去聲 bù。"],
+          ["不滿",4,"bù mɑ̌n","「不」在上聲（第三聲）「滿」前面，讀原調去聲 bù。"],
+          ["不少",4,"bù shɑ̌o","「不」在上聲（第三聲）「少」前面，讀原調去聲 bù。"],
+          ["不必",2,"bú bì","「不」在去聲（第四聲）「必」前面，變讀第二聲 bú。"],
+          ["不是",2,"bú shì","「不」在去聲（第四聲）「是」前面，變讀第二聲 bú。"],
+          ["不對",2,"bú duì","「不」在去聲（第四聲）「對」前面，變讀第二聲 bú。"],
+          ["不斷",2,"bú duɑ̀n","「不」在去聲（第四聲）「斷」前面，變讀第二聲 bú。"],
+          ["不怕",2,"bú pɑ̀","「不」在去聲（第四聲）「怕」前面，變讀第二聲 bú。"],
+          ["不但",2,"bú dɑ̀n","「不」在去聲（第四聲）「但」前面，變讀第二聲 bú。"],
+          ["去不去",5,"qù bu qù","「不」夾在動詞之間，讀次輕聲。"],
+          ["吃不吃",5,"chī bu chī","「不」夾在動詞之間，讀次輕聲。"],
+          ["好不好",5,"hɑ̌o bu hɑ̌o","「不」夾在形容詞之間，讀次輕聲。"],
+          ["美不美",5,"měi bu měi","「不」夾在形容詞之間，讀次輕聲。"],
+          ["對不起",5,"duì bu qǐ","「不」夾在動詞補語之間，讀次輕聲。"],
+          ["吃不消",5,"chī bu xiɑ̄o","「不」夾在動詞補語之間，讀次輕聲。"],
+          ["看不清",5,"kɑ̀n bu qīng","「不」夾在動詞補語之間，讀次輕聲。"]
+        ] },
+      { key:"sandhi3a", name:"上聲讀音拼一拼", emoji:"🔊", theme:["#0ea5e9","#3b82f6"],
+        sub:"這個詞語變調後，正確的讀音是？",
+        items:[
+          ["你好","ni3 hɑo3","ni2 hɑo3","「你好」兩個上聲相連，前一個「你」變讀第二聲，讀 ní hǎo。"],
+          ["老虎","lɑo3 hu3","lɑo2 hu3","「老虎」兩個上聲相連，前一個「老」變讀第二聲，讀 láo hǔ。"],
+          ["水果","shui3 guo3","shui2 guo3","「水果」兩個上聲相連，前一個「水」變讀第二聲，讀 shuí guǒ。"],
+          ["手錶","shou3 biɑo3","shou2 biɑo3","「手錶」兩個上聲相連，前一個「手」變讀第二聲，讀 shóu biǎo。"],
+          ["演講","yɑn3 jiɑng3","yɑn2 jiɑng3","「演講」兩個上聲相連，前一個「演」變讀第二聲，讀 yán jiǎng。"],
+          ["選舉","xuɑn3 ju3","xuɑn2 ju3","「選舉」兩個上聲相連，前一個「選」變讀第二聲，讀 xuán jǔ。"],
+          ["了解","liɑo3 jie3","liɑo2 jie3","「了解」兩個上聲相連，前一個「了」變讀第二聲，讀 liáo jiě。"],
+          ["小狗","xiɑo3 gou3","xiɑo2 gou3","「小狗」兩個上聲相連，前一個「小」變讀第二聲，讀 xiáo gǒu。"],
+          ["母語","mu3 yu3","mu2 yu3","「母語」兩個上聲相連，前一個「母」變讀第二聲，讀 mú yǔ。"],
+          ["美好","mei3 hɑo3","mei2 hɑo3","「美好」兩個上聲相連，前一個「美」變讀第二聲，讀 méi hǎo。"],
+          ["手寫","shou3 xie3","shou2 xie3","「手寫」兩個上聲相連，前一個「手」變讀第二聲，讀 shóu xiě。"],
+          ["表演","biɑo3 yɑn3","biɑo2 yɑn3","「表演」兩個上聲相連，前一個「表」變讀第二聲，讀 biáo yǎn。"],
+          ["雨傘","yu3 sɑn3","yu2 sɑn3","「雨傘」兩個上聲相連，前一個「雨」變讀第二聲，讀 yú sǎn。"],
+          ["粉筆","fen3 bi3","fen2 bi3","「粉筆」兩個上聲相連，前一個「粉」變讀第二聲，讀 fén bǐ。"],
+          ["展覽館","zhɑn3 lɑn3 guɑn3","zhɑn2 lɑn2 guɑn3","「展覽館」三個上聲相連，前兩個變讀第二聲，讀 zhán lán guǎn。"],
+          ["跑馬場","pɑo3 mɑ3 chɑng3","pɑo2 mɑ2 chɑng3","「跑馬場」三個上聲相連，前兩個變讀第二聲，讀 páo má chǎng。"],
+          ["演講稿","yɑn3 jiɑng3 gɑo3","yɑn2 jiɑng2 gɑo3","「演講稿」三個上聲相連，前兩個變讀第二聲，讀 yán jiáng gǎo。"],
+          ["洗臉水","xi3 liɑn3 shui3","xi2 liɑn2 shui3","「洗臉水」三個上聲相連，前兩個變讀第二聲，讀 xí lián shuǐ。"]
+        ] },
+      { key:"sandhi3b", name:"上聲規律選一選", emoji:"📋", theme:["#14b8a6","#0ea5e9"],
+        sub:"這個詞語的上聲字，讀法符合哪一條規律？",
+        items:[
+          ["好",0,"是單用的上聲字，讀原來的全上聲。"],
+          ["我",0,"是單用的上聲字，讀原來的全上聲。"],
+          ["美",0,"是單用的上聲字，讀原來的全上聲。"],
+          ["走",0,"是單用的上聲字，讀原來的全上聲。"],
+          ["火車",1,"第一個上聲字在陰平（第一聲）前面，只讀前半，讀半上聲。"],
+          ["語言",1,"第一個上聲字在陽平（第二聲）前面，只讀前半，讀半上聲。"],
+          ["討論",1,"第一個上聲字在去聲（第四聲）前面，只讀前半，讀半上聲。"],
+          ["耳朵",1,"第一個上聲字在輕聲前面，只讀前半，讀半上聲。"],
+          ["眼睛",1,"第一個上聲字在輕聲前面，只讀前半，讀半上聲。"],
+          ["你好",2,"兩個上聲相連，前一個上聲字變讀第二聲。"],
+          ["老虎",2,"兩個上聲相連，前一個上聲字變讀第二聲。"],
+          ["水果",2,"兩個上聲相連，前一個上聲字變讀第二聲。"],
+          ["手錶",2,"兩個上聲相連，前一個上聲字變讀第二聲。"],
+          ["展覽館",3,"三個上聲相連，前兩個上聲字變讀第二聲。"],
+          ["跑馬場",3,"三個上聲相連，前兩個上聲字變讀第二聲。"],
+          ["演講稿",3,"三個上聲相連，前兩個上聲字變讀第二聲。"],
+          ["洗臉水",3,"三個上聲相連，前兩個上聲字變讀第二聲。"]
+        ] },
+      { key:"sandhi1a", name:"一的讀音拼一拼", emoji:"1️⃣", theme:["#f59e0b","#f97316"],
+        sub:"「一」變調後，這一個詞語怎麼讀？",
+        items:[
+          ["一天","yi1 tiɑn1","yi4 tiɑn1","「一」在第一聲「天」前面，變讀第四聲，讀 yì tiān。"],
+          ["一生","yi1 sheng1","yi4 sheng1","「一」在第一聲「生」前面，變讀第四聲，讀 yì shēng。"],
+          ["一般","yi1 bɑn1","yi4 bɑn1","「一」在第一聲「般」前面，變讀第四聲，讀 yì bān。"],
+          ["一雙","yi1 shuɑng1","yi4 shuɑng1","「一」在第一聲「雙」前面，變讀第四聲，讀 yì shuāng。"],
+          ["一直","yi1 zhi2","yi4 zhi2","「一」在第二聲「直」前面，變讀第四聲，讀 yì zhí。"],
+          ["一時","yi1 shi2","yi4 shi2","「一」在第二聲「時」前面，變讀第四聲，讀 yì shí。"],
+          ["一同","yi1 tong2","yi4 tong2","「一」在第二聲「同」前面，變讀第四聲，讀 yì tóng。"],
+          ["一起","yi1 qi3","yi4 qi3","「一」在第三聲「起」前面，變讀第四聲，讀 yì qǐ。"],
+          ["一點","yi1 diɑn3","yi4 diɑn3","「一」在第三聲「點」前面，變讀第四聲，讀 yì diǎn。"],
+          ["一手","yi1 shou3","yi4 shou3","「一」在第三聲「手」前面，變讀第四聲，讀 yì shǒu。"],
+          ["一口","yi1 kou3","yi4 kou3","「一」在第三聲「口」前面，變讀第四聲，讀 yì kǒu。"],
+          ["一件","yi1 jiɑn4","yi2 jiɑn4","「一」在第四聲「件」前面，變讀第二聲，讀 yí jiàn。"],
+          ["一半","yi1 bɑn4","yi2 bɑn4","「一」在第四聲「半」前面，變讀第二聲，讀 yí bàn。"],
+          ["一定","yi1 ding4","yi2 ding4","「一」在第四聲「定」前面，變讀第二聲，讀 yí dìng。"],
+          ["一樣","yi1 yɑng4","yi2 yɑng4","「一」在第四聲「樣」前面，變讀第二聲，讀 yí yàng。"],
+          ["一律","yi1 lü4","yi2 lü4","「一」在第四聲「律」前面，變讀第二聲，讀 yí lǜ。"]
+        ] },
+      { key:"sandhi1b", name:"一的規律選一選", emoji:"🧭", theme:["#f59e0b","#fb923c"],
+        sub:"這個詞語裏的「一」，讀法符合哪一條規律？",
+        items:[
+          ["第一",0,"是序數，讀原調 yī。"],
+          ["統一",0,"在詞句末尾，讀原調 yī。"],
+          ["唯一",0,"在詞句末尾，讀原調 yī。"],
+          ["一月",0,"表示月份序數，讀原調 yī。"],
+          ["一天",1,"在第一聲「天」前面，變讀第四聲 yì。"],
+          ["一直",1,"在第二聲「直」前面，變讀第四聲 yì。"],
+          ["一起",1,"在第三聲「起」前面，變讀第四聲 yì。"],
+          ["一般",1,"在第一聲「般」前面，變讀第四聲 yì。"],
+          ["一點",1,"在第三聲「點」前面，變讀第四聲 yì。"],
+          ["一件",2,"在第四聲「件」前面，變讀第二聲 yí。"],
+          ["一半",2,"在第四聲「半」前面，變讀第二聲 yí。"],
+          ["一定",2,"在第四聲「定」前面，變讀第二聲 yí。"],
+          ["一樣",2,"在第四聲「樣」前面，變讀第二聲 yí。"],
+          ["一律",2,"在第四聲「律」前面，變讀第二聲 yí。"],
+          ["看一看",3,"夾在重疊式動詞之間，讀次輕聲 yi。"],
+          ["聽一聽",3,"夾在重疊式動詞之間，讀次輕聲 yi。"],
+          ["走一走",3,"夾在重疊式動詞之間，讀次輕聲 yi。"],
+          ["想一想",3,"夾在重疊式動詞之間，讀次輕聲 yi。"]
+        ] },
+      { key:"sandhiBua", name:"不的讀音拼一拼", emoji:"🔈", theme:["#8b5cf6","#a855f7"],
+        sub:"「不」變調後，這一個詞語怎麼讀？",
+        items:[
+          ["不多","bu4 duo1","bu4 duo1","「不」在第一聲「多」前面，讀原調 bù。"],
+          ["不高","bu4 gɑo1","bu4 gɑo1","「不」在第一聲「高」前面，讀原調 bù。"],
+          ["不吃","bu4 chi1","bu4 chi1","「不」在第一聲「吃」前面，讀原調 bù。"],
+          ["不單","bu4 dɑn1","bu4 dɑn1","「不」在第一聲「單」前面，讀原調 bù。"],
+          ["不同","bu4 tong2","bu4 tong2","「不」在第二聲「同」前面，讀原調 bù。"],
+          ["不來","bu4 lɑi2","bu4 lɑi2","「不」在第二聲「來」前面，讀原調 bù。"],
+          ["不然","bu4 rɑn2","bu4 rɑn2","「不」在第二聲「然」前面，讀原調 bù。"],
+          ["不想","bu4 xiɑng3","bu4 xiɑng3","「不」在第三聲「想」前面，讀原調 bù。"],
+          ["不滿","bu4 mɑn3","bu4 mɑn3","「不」在第三聲「滿」前面，讀原調 bù。"],
+          ["不少","bu4 shɑo3","bu4 shɑo3","「不」在第三聲「少」前面，讀原調 bù。"],
+          ["不必","bu4 bi4","bu2 bi4","「不」在第四聲「必」前面，變讀第二聲，讀 bú bì。"],
+          ["不是","bu4 shi4","bu2 shi4","「不」在第四聲「是」前面，變讀第二聲，讀 bú shì。"],
+          ["不對","bu4 dui4","bu2 dui4","「不」在第四聲「對」前面，變讀第二聲，讀 bú duì。"],
+          ["不斷","bu4 duɑn4","bu2 duɑn4","「不」在第四聲「斷」前面，變讀第二聲，讀 bú duàn。"],
+          ["不怕","bu4 pɑ4","bu2 pɑ4","「不」在第四聲「怕」前面，變讀第二聲，讀 bú pà。"],
+          ["不但","bu4 dɑn4","bu2 dɑn4","「不」在第四聲「但」前面，變讀第二聲，讀 bú dàn。"]
+        ] },
+      { key:"sandhiBub", name:"不的規律選一選", emoji:"🧷", theme:["#8b5cf6","#c026d3"],
+        sub:"這個詞語裏的「不」，讀法符合哪一條規律？",
+        items:[
+          ["不多",0,"在第一聲「多」前面，讀原調 bù。"],
+          ["不好",0,"在第三聲「好」前面，讀原調 bù。"],
+          ["不同",0,"在第二聲「同」前面，讀原調 bù。"],
+          ["不想",0,"在第三聲「想」前面，讀原調 bù。"],
+          ["不高",0,"在第一聲「高」前面，讀原調 bù。"],
+          ["不必",1,"在第四聲「必」前面，變讀第二聲 bú。"],
+          ["不是",1,"在第四聲「是」前面，變讀第二聲 bú。"],
+          ["不對",1,"在第四聲「對」前面，變讀第二聲 bú。"],
+          ["不怕",1,"在第四聲「怕」前面，變讀第二聲 bú。"],
+          ["不但",1,"在第四聲「但」前面，變讀第二聲 bú。"],
+          ["去不去",2,"夾在動詞「去」之間，讀次輕聲 bu。"],
+          ["吃不吃",2,"夾在動詞「吃」之間，讀次輕聲 bu。"],
+          ["好不好",2,"夾在形容詞「好」之間，讀次輕聲 bu。"],
+          ["美不美",2,"夾在形容詞「美」之間，讀次輕聲 bu。"],
+          ["對不起",3,"夾在動詞補語之間，讀次輕聲 bu。"],
+          ["吃不消",3,"夾在動詞補語之間，讀次輕聲 bu。"],
+          ["看不清",3,"夾在動詞補語之間，讀次輕聲 bu。"],
+          ["坐不住",3,"夾在動詞補語之間，讀次輕聲 bu。"]
+        ] }
+    ]
+  },
+  {
+    id:103, no:"專題三", title:"兒化", emoji:"🌀", kind:"erhua",
+    theme:["#4aa8ff","#7c6bff"],
+    teach:{
+      lead:"「兒化」是把「兒」和前面一個音節合成一個音節，只加一個 r，讀的時候舌頭要捲起來。",
+      blocks:[
+        { title:"韻母 ɑ、o、e、u 後面，直接加 r", emoji:"🌻",
+          demos:[["花兒","huɑ1 → huɑr1","🌸"],["歌兒","ge1 → ger1","🎵"],
+                 ["兔兒","tu4 → tur4","🐰"],["桃兒","tɑo2 → tɑor2","🍑"],
+                 ["馬兒","mɑ3 → mɑr3","🐴"]],
+          note:"前面是這些韻母，只要加一個 r 就可以了。" },
+        { title:"i、ü 後面也加 r", emoji:"🐟",
+          demos:[["魚兒","yu2 → yur2","🐟"],["雞兒","ji1 → jir1","🐔"],
+                 ["皮兒","pi2 → pir2","🍊"],["梨兒","li2 → lir2","🍐"],
+                 ["驢兒","lü2 → lür2","🫏"]],
+          note:"i、ü 後面的 r 要讀得又輕又快。" },
+        { title:"i、n 韻尾要丟掉", emoji:"✂️",
+          demos:[["小孩兒","xiɑo3 hɑir2 → xiɑo3 hɑr2","👶"],["寶貝兒","bɑo3 beir4 → bɑo3 ber4","🎁"],
+                 ["一點兒","yi4 diɑnr3 → yi4 diɑr3","💧"],["門兒","men2 → mer2","🚪"],
+                 ["玩兒","wɑn2 → wɑr2","🪀"]],
+          note:"兒化以後，i 韻尾和 n 韻尾都不見了。" },
+        { title:"ng 韻尾丟掉，讀成鼻音", emoji:"👃",
+          demos:[["小蟲兒","xiɑo3 chong2 → xiɑo3 chongr2","🐜"],["電影兒","diɑn4 ying3 → diɑn4 yingr3","🎬"],
+                 ["香腸兒","xiɑng1 chɑng2 → xiɑng1 chɑngr2","🌭"],["名兒","ming2 → mingr2","🏷️"],
+                 ["小羊兒","xiɑo3 yɑng2 → xiɑo3 yɑngr2","🐑"]],
+          note:"ng 不見了，可是聲音還是從鼻子出來。" }
+      ],
+      summaryTitle:"兒化規律整理",
+      summaryTable:[["前面的韻母／韻尾","兒化怎麼變","例子"],
+                    ["ɑ、o、e、u","直接加 r","花兒 huɑ1 → huɑr1"],
+                    ["i、ü","加 r，讀得又快又輕","魚兒 yu2 → yur2"],
+                    ["i、n 韻尾","韻尾脫落，再加 r","門兒 men2 → mer2"],
+                    ["ng 韻尾","ng 脫落，讀成鼻音","小蟲兒 xiɑo3 chong2 → xiɑo3 chongr2"]],
+      tip:"兒化常常表示「小」、「親切」、「喜愛」，例如：小鳥兒、小花兒。"
+    },
+    modes:[
+      { key:"erhuaMake", name:"加個 r 怎麼讀", emoji:"➕", theme:["#0ea5e9","#38bdf8"],
+        sub:"兒化以後，這一個詞語怎麼讀？",
+        items:[
+          ["花兒","huɑr1","huɑ1","🌸"],["鳥兒","niɑor3","niɑo3","🐦"],["魚兒","yur2","yu2","🐟"],
+          ["貓兒","mɑor1","mɑo1","🐱"],["狗兒","gour3","gou3","🐶"],["兔兒","tur4","tu4","🐰"],
+          ["桃兒","tɑor2","tɑo2","🍑"],["歌兒","ger1","ge1","🎵"],["棗兒","zɑor3","zɑo3","🍎"],
+          ["草兒","cɑor3","cɑo3","🌿"],["豆兒","dour4","dou4","🟫"],["球兒","qiur2","qiu2","⚽"],
+          ["牛兒","niur2","niu2","🐮"],["馬兒","mɑr3","mɑ3","🐴"],["雞兒","jir1","ji1","🐔"]
+        ] },
+      { key:"erhuaTail", name:"韻尾去哪了", emoji:"✂️", theme:["#22b573","#14a06a"],
+        sub:"兒化以後，哪一個韻尾不見了？",
+        items:[
+          ["小孩兒","xiɑo3 hɑir2","xiɑo3 hɑr2","i"],["寶貝兒","bɑo3 beir4","bɑo3 ber4","i"],
+          ["一點兒","yi4 diɑn3","yi4 diɑr3","n"],["花盆兒","huɑ1 pen2","huɑ1 per2","n"],
+          ["門兒","men2","mer2","n"],["玩兒","wɑn2","wɑr2","n"],
+          ["樹根兒","shu4 gen1","shu4 ger1","n"],["小蟲兒","xiɑo3 chong2","xiɑo3 chongr2","ng"],
+          ["名兒","ming2","mingr2","ng"],["幫忙兒","bɑng1 mɑng2","bɑng1 mɑngr2","ng"],
+          ["電影兒","diɑn4 ying3","diɑn4 yingr3","ng"],["香腸兒","xiɑng1 chɑng2","xiɑng1 chɑngr2","ng"],
+          ["花兒","huɑ1","huɑr1","none"],["魚兒","yu2","yur2","none"],
+          ["貓兒","mɑo1","mɑor1","none"],["球兒","qiu2","qiur2","none"]
+        ] },
+      { key:"erhuaMatch", name:"兒化音找詞語", emoji:"🔎", theme:["#f97316","#ef4444"],
+        sub:"這一個兒化音節，是哪一個詞語？",
+        items:[
+          ["chɑng4 ger1","唱歌兒"],["shuo1 huɑr4","說話兒"],["xiɑo3 mɑor1","小貓兒"],
+          ["xiɑo3 gour3","小狗兒"],["bɑi2 tur4","白兔兒"],["xiɑo3 jir1","小雞兒"],
+          ["shu4 zhir1","樹枝兒"],["shɑn1 por1","山坡兒"],["jiu3 wor1","酒窩兒"],
+          ["xiɑo3 niɑor3","小鳥兒"],["huɑ1 zhir1","花枝兒"],["xiɑo3 mɑr3","小馬兒"],
+          ["xiɑo3 niur2","小牛兒"],["dɑ4 shur4","大樹兒"],["xiɑo3 zhur1","小豬兒"]
+        ] }
+    ]
+  },
+  {
+    id:104, no:"專題四", title:"輕聲", emoji:"🤫", kind:"neutral",
+    theme:["#8b5cf6","#c084fc"],
+    teach:{
+      lead:"輕聲讀得又輕又短，不標聲調符號。",
+      blocks:[
+        { title:"甚麼是輕聲", emoji:"🤫",
+          demos:[["爸爸","bɑ̀bɑ","👨"],["媽媽","mɑ̄mɑ","👩"],["桌子","zhuōzi","🪑"],
+                 ["弟弟","dìdi","🧒"],["妹妹","mèimei","👧"]],
+          note:"第二個字讀得又輕又短，沒有調號。" },
+        { title:"常見的輕聲（一）：後綴", emoji:"🏷️",
+          demos:[["石頭","shítou","🪨"],["我們","wǒmen","👥"],["耳朵","ěrduo","👂"],
+                 ["椅子","yǐzi","🪑"],["木頭","mùtou","🪵"]],
+          note:"「子」、「頭」、「們」做後綴的時候，都讀輕聲。" },
+        { title:"常見的輕聲（二）：疊字、助詞、語氣詞", emoji:"🔁",
+          demos:[["看看","kɑ̀nkɑn","📖"],["我的","wǒde","🙋"],["好嗎","hɑ̌o ma","💬"],
+                 ["走走","zǒuzou","🚶"],["吃了","chīle","🍽️"]],
+          note:"疊字詞，還有助詞（的、地、得、着、了、過）和語氣詞（嗎、吧、呢），都讀輕聲。" },
+        { title:"輕聲能分辨意思", emoji:"🎯",
+          demos:[["東西","dōngxi 物品／dōng xī 方向","🎁"],
+                 ["兄弟","xiōngdi 弟弟／xiōngdì 哥哥和弟弟","👯"],
+                 ["買賣","mǎimai 生意／mǎi mài 買和賣","🛒"],
+                 ["大意","dàyi 粗心／dà yì 主要的意思","🤔"],
+                 ["地方","dìfang 處所／dì fāng 與中央相對的地方","🏠"]],
+          note:"同一個詞，後面讀輕聲和讀原調，意思往往不一樣。" }
+      ],
+      summaryTitle:"輕聲規律整理",
+      summaryTable:[["輕聲類型","說明","例子"],
+                    ["名詞後綴","子、頭、們","桌子 zhuōzi、石頭 shítou、我們 wǒmen"],
+                    ["疊字詞","第二個字讀得又輕又短","爸爸 bɑ̀bɑ、看看 kɑ̀nkɑn"],
+                    ["助詞","的、地、得、着、了、過","我的 wǒde、慢慢地 mɑ̀nmɑn de"],
+                    ["語氣詞","嗎、吧、呢、啊","好嗎 hɑ̌o ma、走吧 zǒu ba"]],
+      tip:"朗讀的時候，輕聲要讀得短一點、輕一點，不要太用力。"
+    },
+    modes:[
+      { key:"neutralPy", name:"輕聲不標調", emoji:"🔕", theme:["#8b5cf6","#7c4dff"],
+        sub:"這一個詞語的拼音要怎麼寫？",
+        items:[
+          ["桌子",["zhuo",1],["zi",3],"zhuōzi"],["椅子",["yi",3],["zi",3],"yǐzi"],
+          ["孩子",["hɑi",2],["zi",3],"hɑ́izi"],["石頭",["shi",2],["tou",2],"shítou"],
+          ["木頭",["mu",4],["tou",2],"mùtou"],["爸爸",["bɑ",4],["bɑ",4],"bɑ̀bɑ"],
+          ["媽媽",["mɑ",1],["mɑ",1],"mɑ̄mɑ"],["弟弟",["di",4],["di",4],"dìdi"],
+          ["妹妹",["mei",4],["mei",4],"mèimei"],["耳朵",["er",3],["duo",3],"ěrduo"],
+          ["朋友",["peng",2],["you",3],"péngyou"],["看看",["kɑn",4],["kɑn",4],"kɑ̀nkɑn"],
+          ["走走",["zou",3],["zou",3],"zǒuzou"],["我的",["wo",3],["de",2],"wǒde"],
+          ["好嗎",["hɑo",3],["mɑ",1],"hɑ̌o ma"],["走吧",["zou",3],["bɑ",1],"zǒu ba"]
+        ] },
+      { key:"neutralSort", name:"輕聲分分類", emoji:"🗂️", theme:["#06b6d4","#3b82f6"],
+        sub:"這一個輕聲詞屬於哪一類？",
+        cats:["名詞後綴（子、頭、們）","疊字詞（爸爸、看看）","助詞（的、地、得、着、了、過）","語氣詞（嗎、吧、呢）"],
+        items:[
+          ["桌子",0],["椅子",0],["孩子",0],["石頭",0],["木頭",0],["我們",0],["你們",0],
+          ["爸爸",1],["媽媽",1],["弟弟",1],["妹妹",1],["看看",1],["試試",1],["走走",1],["說說",1],
+          ["我的",2],["慢慢地",2],["跑得快",2],["看着",2],["吃了",2],["去過",2],["悄悄地",2],
+          ["好嗎",3],["走吧",3],["好呢",3],["是啊",3]
+        ] },
+      { key:"neutralWhich", name:"輕聲讀哪個字", emoji:"👉", theme:["#f59e0b","#ef4444"],
+        sub:"哪一個字要讀輕聲？",
+        items:[
+          ["跑得快",1],["慢慢地",2],["悄悄地",2],["看一看",1],["想一想",1],["說一說",1],
+          ["寫一寫",1],["讀一讀",1],["走一走",1],["試一試",1],["我們家",1],["小孩子",2],
+          ["我的書",1],["木頭人",1],["誰的家",1],["大風吹",-1],["紅氣球",-1]
+        ] }
+    ]
+  }
+];
+
+/* 以繪本插畫取代 emoji；沒有插畫或載入失敗時，自動退回原 emoji */
+function pic(e){
+  if(!e) return "";
+  var u = PIC[e];
+  if(!u) return '<span class="pic-fb">'+e+'</span>';
+  return '<img class="pic" src="'+u+'" alt="'+e+'" loading="eager" onerror="picFail(this)">';
+}
+function picFail(img){
+  var s = document.createElement("span");
+  s.className = "pic-fb";
+  s.textContent = img.getAttribute("alt") || "\ud83d\uddbc\ufe0f";
+  if(img.parentNode) img.parentNode.replaceChild(s, img);
+}
+/* ============================================================
+   拼音互動樂園 — 遊戲引擎
+   ============================================================ */
+(function(){
+  "use strict";
+
+  /* ---------- 拼音標調 ---------- */
+  var TONE_MAP = {
+    "a":["ā","á","ǎ","à"],
+    "o":["ō","ó","ǒ","ò"],
+    "e":["ē","é","ě","è"],
+    "i":["ī","í","ǐ","ì"],
+    "u":["ū","ú","ǔ","ù"],
+    "ü":["ǖ","ǘ","ǚ","ǜ"],
+    "ɑ":["\u0251\u0304","\u0251\u0301","\u0251\u030c","\u0251\u0300"]
+  };
+  var TONE_NAME = ["","第一聲","第二聲","第三聲","第四聲","輕聲"];
+
+  function pickVowelIndex(s){
+    var i;
+    i = s.indexOf("ɑ"); if(i>=0) return i;
+    i = s.indexOf("a"); if(i>=0) return i;
+    i = s.indexOf("o"); if(i>=0) return i;
+    i = s.indexOf("e"); if(i>=0) return i;
+    i = s.indexOf("iu"); if(i>=0) return i+1;
+    i = s.indexOf("ui"); if(i>=0) return i+1;
+    for(var k=0;k<s.length;k++){ if("iuü".indexOf(s.charAt(k))>=0) return k; }
+    return -1;
+  }
+  function toneify(base, tone){
+    if(!tone || tone>=5) return base;
+    var idx = pickVowelIndex(base);
+    if(idx<0) return base;
+    var v = base.charAt(idx);
+    var map = TONE_MAP[v];
+    if(!map) return base;
+    return base.slice(0,idx) + map[tone-1] + base.slice(idx+1);
+  }
+  function renderPy(str){
+    return String(str||"").split(/\s+/).map(function(tk){
+      if(!tk) return "";
+      var last = tk.charAt(tk.length-1);
+      if(last>="0" && last<="5"){ return toneify(tk.slice(0,-1), parseInt(last,10)); }
+      return tk;
+    }).join(" ");
+  }
+  /* ---------- 兒歌注音排版 ---------- */
+  /* 可注音的字符：漢字、拉丁字母（含帶調符字母如 ē）與 ɑ */
+  function isAnnotChar(ch){
+    if(/[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch)) return true;
+    if(/[A-Za-z]/.test(ch)) return true;
+    if(/[\u00c0-\u02af]/.test(ch)) return true;
+    return false;
+  }
+  /* 把一句拼音拆成逐個音節，並各自標上聲調 */
+  function pyTokens(str){
+    return String(str||"").split(/\s+/).filter(function(t){ return !!t; })
+      .map(function(t){ return renderPy(t); });
+  }
+  /* 把一句歌詞拆成逐個字位；標點與空白不佔字位，標點附在前一字之後 */
+  function splitVerse(han){
+    var units = [], lead = "";
+    for(var i=0;i<han.length;i++){
+      var ch = han.charAt(i);
+      if(isAnnotChar(ch)){
+        units.push({ch:ch, tail:""});
+      }else if(/\s/.test(ch)){
+        continue;
+      }else if(units.length){
+        units[units.length-1].tail += ch;
+      }else{
+        lead += ch;
+      }
+    }
+    return {units:units, lead:lead};
+  }
+  /* 逐字注音：字位數與音節數相同時回傳 HTML，否則回傳 null（退回原雙行顯示） */
+  function zhuyinHtml(pyStr, hanStr){
+    var toks = pyTokens(pyStr);
+    var sv = splitVerse(hanStr);
+    if(!toks.length || toks.length !== sv.units.length) return null;
+    var out = '<span class="zy-word">';
+    if(sv.lead) out += '<span class="zy-punct">'+esc(sv.lead)+'</span>';
+    for(var i=0;i<sv.units.length;i++){
+      out += '<span class="zy-cell">'
+           +   '<span class="zy-py">'+esc(toks[i])+'</span>'
+           +   '<span class="zy-han">'+esc(sv.units[i].ch)+'</span>'
+           + '</span>';
+      if(sv.units[i].tail) out += '<span class="zy-punct">'+esc(sv.units[i].tail)+'</span>';
+    }
+    return out + '</span>';
+  }
+  var VOWELS = "aɑoeiuü";
+  function vowelPositions(s){
+    var pos = [];
+    for(var i=0;i<s.length;i++){ if(VOWELS.indexOf(s.charAt(i))>=0) pos.push(i); }
+    return pos;
+  }
+  /* 把聲調標在指定的字母上（用於製造「標錯位置」的錯誤寫法） */
+  function toneifyAt(base, tone, idx){
+    if(!tone || tone>=5 || idx<0) return toneify(base, tone);
+    var v = base.charAt(idx), map = TONE_MAP[v];
+    if(!map) return toneify(base, tone);
+    return base.slice(0,idx) + map[tone-1] + base.slice(idx+1);
+  }
+  /* 找出「不是主要韻母」的另一個母音位置；沒有就回 -1 */
+  function altVowelIndex(base){
+    var p = vowelPositions(base);
+    if(p.length < 2) return -1;
+    var main = pickVowelIndex(base);
+    for(var i=0;i<p.length;i++){ if(p[i] !== main) return p[i]; }
+    return -1;
+  }
+  /* 製造 ü 去點的常見錯誤：nü→nu；ju/qu/xu/yu→jü/qü/xü/yü */
+  function umlautBaseSwap(base, init){
+    if(base.indexOf("ü") >= 0) return base.replace(/ü/g, "u");
+    if(/^(j|q|x|y)/.test(base) && base.indexOf("u") >= 0) return base.replace("u", "ü");
+    return null;
+  }
+
+  /* ---------- 偽隨機 ---------- */
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rng){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(rng()*(i+1));
+      var t = a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+  function pickN(arr, n, rng){ return shuffle(arr, rng).slice(0, n); }
+  /* 把某一個音節的聲調改成另一個（用來製造變調錯誤選項） */
+  function setToneNum(pyDigits, idx, tone){
+    var t = String(pyDigits).split(" ");
+    if(idx < 0 || idx >= t.length) return pyDigits;
+    var m = t[idx].match(/^(.*?)([0-5])$/);
+    if(!m) return pyDigits;
+    t[idx] = m[1] + tone;
+    return t.join(" ");
+  }
+  /* 盡量挑出「音節各不相同」的詞，避免出現提示重複的題目（如同音的裙／群） */
+  function pickWordsDistinct(pool, n, rng){
+    var order = shuffle(pool, rng), seen = {}, out = [];
+    for(var i=0;i<order.length && out.length<n;i++){
+      var w = order[i], k = w[2] + "#" + w[5];
+      if(!seen[k]){ seen[k] = 1; out.push(w); }
+    }
+    for(var j=0;j<order.length && out.length<n;j++){ if(out.indexOf(order[j])<0) out.push(order[j]); }
+    return out;
+  }
+
+  /* ---------- 音效（合成，無需外部檔案） ---------- */
+  var Sound = (function(){
+    var ctx = null, on = true;
+    function ac(){
+      if(!ctx){
+        try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ctx = null; }
+      }
+      if(ctx && ctx.state === "suspended" && ctx.resume){ try{ ctx.resume(); }catch(e){} }
+      return ctx;
+    }
+    function beep(freq, dur, type, vol, delay){
+      var c = ac(); if(!c) return;
+      var t0 = c.currentTime + (delay||0);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol||0.15, t0+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0+dur+0.03);
+    }
+    return {
+      setOn:function(v){ on = !!v; if(v) ac(); },
+      isOn:function(){ return on; },
+      unlock:function(){ ac(); },
+      click:function(){ if(!on) return; beep(680,0.09,"sine",0.14,0); },
+      correct:function(){ if(!on) return; beep(784,0.13,"triangle",0.18,0); beep(1046,0.16,"triangle",0.18,0.11); },
+      wrong:function(){ if(!on) return; beep(240,0.20,"sawtooth",0.13,0); beep(180,0.24,"sawtooth",0.13,0.16); },
+      win:function(){ if(!on) return; [523,659,784,1046,1318].forEach(function(f,i){ beep(f,0.17,"triangle",0.17,i*0.11); }); },
+      cheer:function(){ if(!on) return; beep(880,0.10,"sine",0.15,0); beep(1174,0.14,"sine",0.15,0.09); }
+    };
+  })();
+
+  /* ---------- 朗讀（如裝置支援） ---------- */
+  var Speech = (function(){
+    var ok = ("speechSynthesis" in window);
+    var cache = [];
+    function loadVoices(){
+      try{ cache = window.speechSynthesis.getVoices() || []; }catch(e){ cache = []; }
+    }
+    if(ok){ loadVoices(); try{ window.speechSynthesis.onvoiceschanged = loadVoices; }catch(e){} }
+    function pick(){
+      var best = null;
+      for(var i=0;i<cache.length;i++){
+        var v = cache[i], tag = (v.lang||"") + " " + (v.name||"");
+        if(/zh[-_]?CN|zh[-_]?Hans|Chinese|普通話|國語|国语/i.test(tag)){ best = v; break; }
+      }
+      return best;
+    }
+    return {
+      speak:function(text){
+        if(!ok || !text) return;
+        try{
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(String(text));
+          u.lang = "zh-CN"; u.rate = 0.85; u.pitch = 1.15;
+          var v = pick(); if(v) u.voice = v;
+          window.speechSynthesis.speak(u);
+        }catch(e){}
+      }
+    };
+  })();
+
+  /* ---------- 模式定義 ---------- */
+  var MODE_META = {
+    pic2py:{ name:"看圖選配音", emoji:"🖼️", theme:["#4a94ff","#2f6bff"], sub:"看圖，選出正確的拼音" },
+    final:{ name:"選韻母", emoji:"🔤", theme:["#22b573","#14a06a"], sub:"選出正確的韻母" },
+    initial:{ name:"選聲母", emoji:"🔠", theme:["#22b573","#14a06a"], sub:"選出正確的聲母" },
+    tone:{ name:"標聲調", emoji:"🎵", theme:["#8b5cf6","#7c4dff"], sub:"選出正確的聲調" },
+    blend:{ name:"拼一拼", emoji:"🧩", theme:["#8b5cf6","#7c4dff"], sub:"聲母＋韻母拼成音節" },
+    pinyin2han:{ name:"讀音配字", emoji:"🔤", theme:["#f97316","#fb923c"], sub:"讀出拼音，選出正確的字" },
+    spell:{ name:"拼音小偵探", emoji:"🕵️", theme:["#0ea5e9","#38bdf8"], sub:"找出正確的拼音寫法" }
+  };
+  var MODES_BY_KIND = {
+    final:["pic2py","final","tone","pinyin2han","spell"],
+    initial:["pic2py","initial","blend","pinyin2han","spell"]
+  };
+
+  /* ---------- 工具 ---------- */
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function scrollTop(){ try{ window.scrollTo({top:0,behavior:"smooth"}); }catch(e){ window.scrollTo(0,0); } }
+  function getLesson(id){ for(var i=0;i<LESSONS.length;i++){ if(LESSONS[i].id===id) return LESSONS[i]; } return null; }
+  function toast(msg){
+    var t = el("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tid);
+    t._tid = setTimeout(function(){ t.classList.remove("show"); }, 1600);
+  }
+
+  /* ---------- 題目生成 ---------- */
+  function syllablesExcept(words, exclude, rng){
+    var seen = {}, arr = [];
+    words.forEach(function(w){
+      var s = toneify(w[2], w[5]);
+      if(s !== exclude && !seen[s]){ seen[s] = 1; arr.push(s); }
+    });
+    return arr;
+  }
+
+  function buildQuestions(L, modeKey, seed){
+    var rng = mulberry32(seed || (L.id*977+11));
+    var pool = L.words;
+    var chosen = pickN(pool, Math.min(10, pool.length), rng);
+    var qs = [];
+
+    if(modeKey === "pic2py" || modeKey === "blend"){
+      chosen.forEach(function(w){
+        var correct = toneify(w[2], w[5]);
+        var bank = syllablesExcept(pool, correct, rng);
+        var distractors = pickN(bank, 2, rng);
+        var opts = [correct].concat(distractors);
+        opts = shuffle(opts, rng);
+        var explain;
+        if(modeKey === "blend"){
+          explain = "「"+w[0]+"」：聲母 "+w[3]+" ＋ 韻母 "+w[4]+" ＋ "+TONE_NAME[w[5]]+" ＝ "+correct+"。";
+        }else if(L.kind === "initial"){
+          explain = "「"+w[0]+"」讀 "+correct+"，聲母是 "+w[3]+"，韻母是 "+w[4]+"，讀"+TONE_NAME[w[5]]+"。";
+        }else{
+          explain = "「"+w[0]+"」讀 "+correct+"，韻母是 "+w[4]+"，讀"+TONE_NAME[w[5]]+"。";
+        }
+        qs.push({
+          stem:{emoji:w[1], han:w[0], base:w[2], init:w[3], fin:w[4], tone:w[5], py:correct},
+          options: opts.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: opts.indexOf(correct),
+          explain: explain,
+          say:w[0],
+          kind: modeKey
+        });
+      });
+    }else if(modeKey === "final" || modeKey === "initial"){
+      var letterPool = (modeKey === "final") ? (L.optPool || L.letters) : (L.optPool || L.letters);
+      chosen.forEach(function(w){
+        var correct = (modeKey === "final") ? w[4] : w[3];
+        var others = letterPool.filter(function(x){ return x !== correct; });
+        var take = Math.min(others.length, 3);
+        var distractors = pickN(others, take, rng);
+        var opts = [correct].concat(distractors);
+        opts = shuffle(opts, rng);
+        var full = toneify(w[2], w[5]);
+        var explain = (modeKey === "final")
+          ? "「"+w[0]+"」讀 "+full+"，韻母是 "+correct+"。"
+          : "「"+w[0]+"」讀 "+full+"，聲母是 "+correct+"。";
+        qs.push({
+          stem:{emoji:w[1], han:w[0], base:w[2], init:w[3], fin:w[4], tone:w[5], py:full},
+          options: opts.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: opts.indexOf(correct),
+          explain: explain,
+          say:w[0],
+          kind:modeKey
+        });
+      });
+    }else if(modeKey === "tone"){
+      chosen.forEach(function(w){
+        var correct = toneify(w[2], w[5]);
+        var opts = [1,2,3,4].map(function(t){ return toneify(w[2], t); });
+        qs.push({
+          stem:{emoji:w[1], han:w[0], base:w[2], init:w[3], fin:w[4], tone:w[5], py:correct},
+          options: opts.map(function(s){ return {label:s, sub:" "}; }),
+          correctIndex: w[5]-1,
+          explain: "「"+w[0]+"」讀 "+correct+"，是"+TONE_NAME[w[5]]+"（"+w[2]+" 加"+TONE_NAME[w[5]]+"）。",
+          say:w[0],
+          kind:"tone"
+        });
+      });
+    }else if(modeKey === "pinyin2han"){
+      /* 讀音配字：給拼音，選漢字（不附圖，難度較高） */
+      pickWordsDistinct(pool, Math.min(10, pool.length), rng).forEach(function(w){
+        var correct = toneify(w[2], w[5]);
+        var others = pool.filter(function(x){
+          return x[0] !== w[0] && toneify(x[2], x[5]) !== correct;
+        });
+        var distractors = pickN(others, 3, rng).map(function(x){ return x[0]; });
+        var opts = shuffle([w[0]].concat(distractors), rng);
+        qs.push({
+          stem:{emoji:w[1], han:w[0], base:w[2], init:w[3], fin:w[4], tone:w[5], py:correct},
+          options: opts.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: opts.indexOf(w[0]),
+          explain: "「"+correct+"」就是「"+w[0]+"」的讀音，它是"+TONE_NAME[w[5]]+"。把拼音讀出來，就能認出這個字了。",
+          say:w[0], noSay:true, kind:"pinyin2han"
+        });
+      });
+    }else if(modeKey === "spell"){
+      /* 拼音小偵探：辨認正確拼寫（標調位置、ü 去點、聲調） */
+      pickWordsDistinct(pool, Math.min(10, pool.length), rng).forEach(function(w){
+        var correct = toneify(w[2], w[5]);
+        var wrongs = [];
+        var tryAdd = function(s){ if(s && s!==correct && wrongs.indexOf(s)<0) wrongs.push(s); };
+        var ai = altVowelIndex(w[2]);
+        if(ai >= 0){ tryAdd(toneifyAt(w[2], w[5], ai)); }
+        var ub = umlautBaseSwap(w[2], w[3]);
+        if(ub){ tryAdd(toneify(ub, w[5])); }
+        for(var k=1; k<=4 && wrongs.length<3; k++){
+          tryAdd(toneify(w[2], ((w[5]-1+k) % 4) + 1));
+        }
+        var list = shuffle([correct].concat(wrongs.slice(0,3)), rng);
+        var note;
+        if(w[2].indexOf("ü") >= 0){ note = "ü 的兩點不能省，像 nǚ、lǜ 都要保留兩點。"; }
+        else if(/^[jqxy]u/.test(correct)){ note = "ü 碰上 j、q、x、y 要去掉兩點，寫成 u，才不會寫錯。"; }
+        else if(ai >= 0){ note = "聲調符號要標在主要韻母上，位置標錯了就是錯的。"; }
+        else { note = "看清楚聲調符號，一聲、二聲、三聲、四聲要分清楚。"; }
+        qs.push({
+          stem:{emoji:w[1], han:w[0], base:w[2], init:w[3], fin:w[4], tone:w[5], py:correct},
+          options: list.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: list.indexOf(correct),
+          explain: "「"+w[0]+"」正確的拼音是 "+correct+"。"+note,
+          say:w[0], kind:"spell"
+        });
+      });
+    }
+
+    /* 避免正確答案連續落在同一位置 */
+    for(var i=1;i<qs.length;i++){
+      if(qs[i].correctIndex === qs[i-1].correctIndex && qs[i].options.length>1){
+        var ci = qs[i].correctIndex;
+        var alt = (ci + 1) % qs[i].options.length;
+        if(alt === qs[i-1].correctIndex) alt = (ci + 2) % qs[i].options.length;
+        var tmp = qs[i].options[ci]; qs[i].options[ci] = qs[i].options[alt]; qs[i].options[alt] = tmp;
+        qs[i].correctIndex = alt;
+      }
+    }
+    return qs;
+  }
+
+  /* 選項去重：只在還沒滿 4 個、且不與已有選項重複時加入 */
+  function pushOpt(list, s, max){
+    if(s && list.indexOf(s) < 0 && list.length < (max || 4)) list.push(s);
+    return list;
+  }
+  /* 避免正確答案連續落在同一個位置 */
+  function avoidSamePos(qs){
+    for(var i=1;i<qs.length;i++){
+      if(qs[i].correctIndex === qs[i-1].correctIndex && qs[i].options.length>1){
+        var ci = qs[i].correctIndex;
+        var alt = (ci + 1) % qs[i].options.length;
+        if(alt === qs[i-1].correctIndex) alt = (ci + 2) % qs[i].options.length;
+        var tmp = qs[i].options[ci]; qs[i].options[ci] = qs[i].options[alt]; qs[i].options[alt] = tmp;
+        qs[i].correctIndex = alt;
+      }
+    }
+    return qs;
+  }
+
+  var TONE_SYM = ["","ˉ","ˊ","ˇ","ˋ"];
+
+  /* 成品題庫：把題幹裏的拼音欄位渲染成帶調符號 */
+  function renderBankStem(stem){
+    var out = {}, k;
+    for(k in stem){ if(Object.prototype.hasOwnProperty.call(stem, k)) out[k] = stem[k]; }
+    ["py","base","sy","before","after"].forEach(function(f){
+      if(typeof out[f] === "string") out[f] = renderPy(out[f]);
+    });
+    return out;
+  }
+
+  function buildChallengeQuestions(mode, seed){
+    var rng = mulberry32(seed || 4242);
+    var cnt = mode.count || 10;
+    var qs = [];
+    if(mode.bank){
+      pickN(mode.bank, Math.min(cnt, mode.bank.length), rng).forEach(function(it){
+        var rawOpts = shuffle(it.options.slice(), rng);
+        var okRaw = it.options[it.correctIndex];
+        qs.push({
+          stem: renderBankStem(it.stem),
+          options: rawOpts.map(function(s){ return {label:renderPy(s), sub:""}; }),
+          correctIndex: rawOpts.indexOf(okRaw),
+          explain: it.explain,
+          say: it.say || "",
+          noSay: it.noSay,
+          kind: it.kind
+        });
+      });
+      return avoidSamePos(qs);
+    }
+    var chosen = pickN(mode.items || [], cnt, rng);
+    chosen.forEach(function(it){
+      if(mode.key === "confuse"){
+        var correct = it[3];
+        var opts = shuffle(it[4].slice(), rng);
+        var full = toneify(it[2], 0);
+        qs.push({
+          stem:{emoji:it[1], han:it[0], base:it[2], init:"", fin:"", tone:0, py:""},
+          options: opts.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: opts.indexOf(correct),
+          explain: "「"+it[0]+"」讀 "+renderPy(it[2])+"，聲母是 "+correct+"。要分清相似的聲母啊！",
+          say:it[0], kind:"initial"
+        });
+      }else if(mode.key === "whole"){
+        var cor = it[2];
+        var others = WHOLE_SYLLABLES.filter(function(x){ return x !== cor; });
+        var distractors = pickN(others, 2, rng);
+        var list = shuffle([cor].concat(distractors), rng);
+        qs.push({
+          stem:{emoji:it[1], han:it[0], base:cor, init:"", fin:"", tone:0, py:""},
+          options: list.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: list.indexOf(cor),
+          explain: "「"+it[0]+"」的整體認讀音節是 "+cor+"，發音時不用拼，直接讀出來。",
+          say:it[0], kind:"whole"
+        });
+      }else if(mode.key === "word2py"){
+        /* 詞語拼音王：給兩字詞語，選完整拼音 */
+        var w = it[0], b1 = it[1][0], b2 = it[1][1], t1 = it[2][0], t2 = it[2][1];
+        var p1 = toneify(b1, t1), p2 = toneify(b2, t2);
+        var full2 = p1 + " " + p2;
+        var lst = [full2];
+        pushOpt(lst, toneify(b1, t1%4+1) + " " + p2);
+        pushOpt(lst, p1 + " " + toneify(b2, t2%4+1));
+        pushOpt(lst, toneify(b1, (t1+1)%4+1) + " " + p2);
+        pushOpt(lst, p1 + " " + toneify(b2, (t2+1)%4+1));
+        pushOpt(lst, toneify(b1, t1%4+1) + " " + toneify(b2, t2%4+1));
+        for(var g=2; lst.length<4 && g<14; g++){
+          pushOpt(lst, toneify(b1, (t1+g)%4+1) + " " + toneify(b2, (t2+g)%4+1));
+        }
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{han:w, py:full2},
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(full2),
+          explain: "「"+w+"」讀 "+full2+"。第一個字讀"+TONE_NAME[t1]+"，第二個字讀"+TONE_NAME[t2]+"，聲調符號要標在主要韻母上。",
+          say:w, kind:"word2py"
+        });
+      }else if(mode.key === "tone2"){
+        /* 聲調小法官：判斷詞語的聲調順序 */
+        var w2 = it[0], c1 = it[1][0], c2 = it[1][1], u1 = it[2][0], u2 = it[2][1];
+        var read = toneify(c1, u1) + " " + toneify(c2, u2);
+        var symOk = TONE_SYM[u1] + " " + TONE_SYM[u2];
+        var sl = [symOk];
+        pushOpt(sl, TONE_SYM[u1%4+1] + " " + TONE_SYM[u2]);
+        pushOpt(sl, TONE_SYM[u1] + " " + TONE_SYM[u2%4+1]);
+        pushOpt(sl, TONE_SYM[(u1+1)%4+1] + " " + TONE_SYM[u2]);
+        pushOpt(sl, TONE_SYM[u1] + " " + TONE_SYM[(u2+1)%4+1]);
+        for(var h=2; sl.length<4 && h<14; h++){
+          pushOpt(sl, TONE_SYM[(u1+h)%4+1] + " " + TONE_SYM[u2]);
+        }
+        var sstr = shuffle(sl, rng);
+        qs.push({
+          stem:{han:w2, py:read},
+          options: sstr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: sstr.indexOf(symOk),
+          explain: "「"+w2+"」讀 "+read+"，所以聲調順序是 "+symOk+"（"+TONE_NAME[u1]+"＋"+TONE_NAME[u2]+"）。",
+          say:w2, kind:"tone2"
+        });
+      }else if(mode.key === "umlaut2"){
+        /* ü 的小秘密：聲母碰上 ü，判斷兩點留或去 */
+        var ini = it[0], ub = it[1], tn = it[2], way = it[3], word = it[4];
+        var plain = ub.replace(/ü/g, "u");
+        var ok, ul;
+        if(way === "dot"){
+          ok = ini + toneify(plain, tn);
+          ul = [];
+          pushOpt(ul, ini + toneify(ub, tn));
+          pushOpt(ul, ini + toneify(plain, tn%4+1));
+          pushOpt(ul, ini + toneify(plain, (tn+1)%4+1));
+        }else{
+          ok = ini + toneify(ub, tn);
+          ul = [];
+          pushOpt(ul, ini + toneify(plain, tn));
+          pushOpt(ul, ini + toneify(ub, tn%4+1));
+          pushOpt(ul, ini + toneify(ub, (tn+1)%4+1));
+        }
+        ul.push(ok);
+        var ustr = shuffle(ul, rng);
+        var note = (way === "dot")
+          ? "ü 碰上 j、q、x、y 要去掉兩點，寫成 u。"
+          : "ü 在 n、l 後面要保留兩點，不能寫成 u。";
+        qs.push({
+          stem:{init:ini, fin:ub, py:ok},
+          options: ustr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ustr.indexOf(ok),
+          explain: "「"+word+"」讀 "+ok+"。"+note,
+          say:word, kind:"umlaut2"
+        });
+      }
+    });
+    return avoidSamePos(qs);
+  }
+
+  /* ---------- 拼音專題：出題 ---------- */
+  function getTopic(id){ for(var i=0;i<TOPICS.length;i++){ if(TOPICS[i].id===id) return TOPICS[i]; } return null; }
+  function getTopicMode(T, key){ if(!T) return null; for(var i=0;i<T.modes.length;i++){ if(T.modes[i].key===key) return T.modes[i]; } return null; }
+
+  var TONE_LABEL = ["","ˉ 第一聲","ˊ 第二聲","ˇ 第三聲","ˋ 第四聲"];
+  var YI_READ = ["","yī（陰平）","yí（陽平）","yǐ","yì（去聲）","yi（輕聲）"];
+  var BU_READ = ["","bū","bú（陽平）","bǔ（上聲）","bù（去聲）","bu（輕聲）"];
+  var TAIL_LABEL = { i:"i", n:"n", ng:"ng", none:"沒有不見" };
+
+  function buildTopicQuestions(mode, seed){
+    var rng = mulberry32(seed || 3163);
+    var qs = [];
+    var items = mode.items || [];
+    var key = mode.key;
+    var take = function(n){ return pickN(items, Math.min(n, items.length), rng); };
+
+    if(key === "tonePlace"){
+      take(15).forEach(function(it){
+        var base = it[0], ans = it[1];
+        var head = base.charAt(0), other = "";
+        var pos = vowelPositions(base);
+        for(var i=0;i<pos.length;i++){
+          var ch = base.charAt(pos[i]);
+          if(ch !== ans){ other = ch; break; }
+        }
+        var lst = [];
+        pushOpt(lst, ans); pushOpt(lst, other); pushOpt(lst, head); pushOpt(lst, "都不標");
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ base:base, ans:ans },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ans),
+          explain: "音節 "+base+" 的聲調符號要標在 "+ans+" 上。口訣：有 ɑ 先找 ɑ，沒有 ɑ 找 o、e；i、u 並列標在後面。",
+          noSay:true, kind:"tonePlace"
+        });
+      });
+    }else if(key === "toneName"){
+      take(15).forEach(function(it){
+        var full = toneify(it[0], it[1]);
+        var ostr = shuffle([1,2,3,4].map(function(t){ return TONE_LABEL[t]; }), rng);
+        qs.push({
+          stem:{ py:full, tone:it[1] },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(TONE_LABEL[it[1]]),
+          explain: "「"+full+"」讀"+TONE_NAME[it[1]]+"。一聲平、二聲升、三聲降升、四聲降，看清楚調號就分得開。",
+          noSay:true, kind:"toneName"
+        });
+      });
+    }else if(key === "toneOrder"){
+      take(15).forEach(function(it){
+        var chars = [it[0],it[1],it[2]], tns = [it[3],it[4],it[5]];
+        var ok = TONE_SYM[tns[0]]+" "+TONE_SYM[tns[1]]+" "+TONE_SYM[tns[2]];
+        var lst = [ok];
+        pushOpt(lst, TONE_SYM[tns[0]]+" "+TONE_SYM[tns[1]]+" "+TONE_SYM[(tns[2]%4)+1]);
+        pushOpt(lst, TONE_SYM[(tns[0]%4)+1]+" "+TONE_SYM[tns[1]]+" "+TONE_SYM[tns[2]]);
+        pushOpt(lst, TONE_SYM[tns[0]]+" "+TONE_SYM[(tns[1]%4)+1]+" "+TONE_SYM[tns[2]]);
+        for(var g=2; lst.length<4 && g<12; g++){
+          pushOpt(lst, TONE_SYM[((tns[0]+g-1)%4)+1]+" "+TONE_SYM[((tns[1]+g)%4)+1]+" "+TONE_SYM[((tns[2]+g)%4)+1]);
+        }
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ chars:chars },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: "「"+chars.join("")+"」的聲調是 "+ok+"（"+TONE_NAME[tns[0]]+"、"+TONE_NAME[tns[1]]+"、"+TONE_NAME[tns[2]]+"）。",
+          say:chars.join(""), kind:"toneOrder"
+        });
+      });
+    }else if(key === "sandhi3"){
+      var SANDHI_OPTS = ["全上聲（第三聲）","半上聲（半三聲）","第二聲","第四聲"];
+      take(15).forEach(function(it){
+        var word = it[0], py = renderPy(it[1]), ans = it[2], note = it[3];
+        var lst = [ans];
+        SANDHI_OPTS.forEach(function(x){ pushOpt(lst, x); });
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ word:word, base:py },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ans),
+          explain: "「"+word+"」唸 "+py+"。"+note,
+          say:word, kind:"sandhi3"
+        });
+      });
+    }else if(key === "sandhi1"){
+      take(15).forEach(function(it){
+        var word = it[0], t = it[1], full = it[2], note = it[3];
+        var ok = YI_READ[t], lst = [ok];
+        [1,2,4,5].forEach(function(x){ pushOpt(lst, YI_READ[x]); });
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ word:word },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: "「"+word+"」讀 "+full+"。"+note,
+          say:word, kind:"sandhi1"
+        });
+      });
+    }else if(key === "sandhiBu"){
+      take(15).forEach(function(it){
+        var word = it[0], t = it[1], full = it[2], note = it[3];
+        var ok = BU_READ[t], lst = [ok];
+        [2,4,5].forEach(function(x){ pushOpt(lst, BU_READ[x]); });
+        pushOpt(lst, "bǔ（上聲）");
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ word:word },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: "「"+word+"」讀 "+full+"。"+note,
+          say:word, kind:"sandhiBu"
+        });
+      });
+    }else if(key === "sandhi3a" || key === "sandhi1a" || key === "sandhiBua"){
+      take(15).forEach(function(it){
+        var word = it[0], base = it[1], corr = it[2], note = it[3];
+        var lst = [corr];
+        pushOpt(lst, base);
+        if(String(base).split(" ").length >= 3){
+          pushOpt(lst, setToneNum(base, 0, 2));
+          pushOpt(lst, setToneNum(base, 1, 2));
+        }else{
+          [1,2,3,4].forEach(function(t){ pushOpt(lst, setToneNum(base, 0, t)); });
+        }
+        var ostr = shuffle(lst.map(function(s){ return renderPy(s); }), rng);
+        qs.push({
+          stem:{ word:word, base:renderPy(base) },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(renderPy(corr)),
+          explain: note,
+          say:word, kind:"sandhiRead"
+        });
+      });
+    }else if(key === "sandhi3b" || key === "sandhi1b" || key === "sandhiBub"){
+      var RULES = (key === "sandhi3b")
+          ? ["讀原調（全上聲）","讀半上聲（半三聲）","前一個變讀第二聲","前兩個變讀第二聲"]
+          : (key === "sandhi1b")
+          ? ["讀原調 yī","變讀第四聲 yì","變讀第二聲 yí","讀次輕聲 yi"]
+          : ["讀原調 bù","變讀第二聲 bú","次輕聲 bu（動詞或形容詞之間）","次輕聲 bu（動詞補語之間）"];
+      take(15).forEach(function(it){
+        var word = it[0], ci = it[1], note = it[2];
+        var ostr = shuffle(RULES.slice(), rng);
+        qs.push({
+          stem:{ word:word },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(RULES[ci]),
+          explain: "「"+word+"」"+note,
+          say:word, kind:"sandhiRule"
+        });
+      });
+    }else if(key === "erhuaMake"){
+      take(15).forEach(function(it){
+        var word = it[0], ok = renderPy(it[1]), base = renderPy(it[2]), emo = it[3];
+        var ostr = shuffle([ok, base, base+" er", base+" ér"], rng);
+        qs.push({
+          stem:{ word:word, base:base, emoji:emo },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: "「"+word+"」讀 "+ok+"。兒化只加一個 r，和前面的音節連成一個音節，不要讀成 "+base+" er。",
+          say:word, kind:"erhuaMake"
+        });
+      });
+    }else if(key === "erhuaTail"){
+      take(15).forEach(function(it){
+        var word = it[0], before = renderPy(it[1]), after = renderPy(it[2]), tail = it[3];
+        var ok = TAIL_LABEL[tail], lst = [ok];
+        ["i","n","ng","沒有不見"].forEach(function(s){ pushOpt(lst, s); });
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ word:word, before:before, after:after },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: (tail === "none")
+            ? "「"+word+"」由 "+before+" 讀成 "+after+"，韻母後面直接加 r，沒有韻尾不見。"
+            : "「"+word+"」由 "+before+" 讀成 "+after+"，韻尾 "+ok+" 不見了。",
+          say:word, kind:"erhuaTail"
+        });
+      });
+    }else if(key === "erhuaMatch"){
+      take(15).forEach(function(it){
+        var sy = renderPy(it[0]), ok = it[1];
+        var dis = pickN(items.filter(function(x){ return x[1] !== ok; }), 3, rng).map(function(x){ return x[1]; });
+        var ostr = shuffle([ok].concat(dis), rng);
+        qs.push({
+          stem:{ sy:sy },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: "「"+sy+"」就是「"+ok+"」的兒化讀音，韻母後面加上捲舌的 r。",
+          say:ok, kind:"erhuaMatch"
+        });
+      });
+    }else if(key === "neutralPy"){
+      take(15).forEach(function(it){
+        var word = it[0], b1 = it[1], b2 = it[2], ok = it[3], lst = [ok];
+        pushOpt(lst, toneify(b1[0], b1[1]) + toneify(b2[0], b2[1]));
+        pushOpt(lst, toneify(b1[0], (b1[1]%4)+1) + b2[0]);
+        pushOpt(lst, toneify(b1[0], b1[1]) + toneify(b2[0], (b2[1]%4)+1));
+        for(var g=2; lst.length<4 && g<12; g++){
+          pushOpt(lst, toneify(b1[0], ((b1[1]+g-1)%4)+1) + b2[0]);
+        }
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ word:word },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: "「"+word+"」讀 "+ok+"。輕聲讀得又輕又短，不標聲調符號。",
+          say:word, kind:"neutralPy"
+        });
+      });
+    }else if(key === "neutralSort"){
+      var groups = [[],[],[],[]];
+      items.forEach(function(x){ groups[x[1]].push(x); });
+      groups.forEach(function(gr){ var s = shuffle(gr, rng); gr.length = 0; for(var i=0;i<s.length;i++) gr.push(s[i]); });
+      var need = [4,4,4,3], seq = [];
+      [0,1,2,3].forEach(function(c){
+        for(var i=0;i<need[c] && i<groups[c].length;i++) seq.push(groups[c][i]);
+      });
+      seq = shuffle(seq, rng);
+      var cats = mode.cats;
+      seq.forEach(function(it){
+        var word = it[0], ci = it[1];
+        var ostr = shuffle(cats.slice(), rng);
+        qs.push({
+          stem:{ word:word },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(cats[ci]),
+          explain: "「"+word+"」屬於「"+cats[ci]+"」這一類輕聲。",
+          say:word, kind:"neutralSort"
+        });
+      });
+    }else if(key === "neutralWhich"){
+      take(15).forEach(function(it){
+        var phrase = it[0], ci = it[1], chars = phrase.split("");
+        var ok = (ci >= 0 && ci < chars.length) ? chars[ci] : "都不是";
+        var lst = [];
+        chars.forEach(function(c){ pushOpt(lst, c); });
+        pushOpt(lst, "都不是");
+        ["的","了","子","頭","們","地","着","過"].forEach(function(c){ pushOpt(lst, c); });
+        var ostr = shuffle(lst, rng);
+        qs.push({
+          stem:{ chars:chars },
+          options: ostr.map(function(s){ return {label:s, sub:""}; }),
+          correctIndex: ostr.indexOf(ok),
+          explain: (ok === "都不是")
+            ? "「"+phrase+"」三個字都讀原來的聲調，沒有輕聲。"
+            : "「"+phrase+"」之中的「"+ok+"」讀輕聲。",
+          say:phrase, kind:"neutralWhich"
+        });
+      });
+    }
+    return avoidSamePos(qs);
+  }
+
+  /* ---------- 畫面切換 ---------- */
+  function showScreen(name){
+    ["home","lesson","game"].forEach(function(k){
+      var s = el("scr-"+k);
+      if(s) s.classList.toggle("is-active", k===name);
+    });
+    scrollTop();
+  }
+
+  /* ---------- 首頁 ---------- */
+  function renderHome(){
+    var topicGameCount = TOPICS.reduce(function(a,T){ return a + T.modes.length; }, 0);
+    var cards = LESSONS.map(function(L){
+      return '<button class="lesson-card" type="button" data-lesson="'+L.id+'" style="background:linear-gradient(140deg,'+L.theme[0]+','+L.theme[1]+')">'
+        + '<span class="lc-no">'+esc(L.no)+'</span>'
+        + '<span class="lc-py">'+esc(L.title)+'</span>'
+        + '<span class="lc-tag">教學 ＋ 5 種遊戲</span>'
+        + '<span class="lc-emoji">'+pic(L.emoji)+'</span>'
+        + '</button>';
+    }).join('');
+
+    var topicCards = TOPICS.map(function(T){
+      return '<button class="lesson-card" type="button" data-topic="'+T.id+'" style="background:linear-gradient(140deg,'+T.theme[0]+','+T.theme[1]+')">'
+        + '<span class="lc-no">'+esc(T.no)+'</span>'
+        + '<span class="lc-py">'+esc(T.title)+'</span>'
+        + '<span class="lc-tag">教學 ＋ '+T.modes.length+' 種遊戲 · 15 題</span>'
+        + '<span class="lc-emoji">'+pic(T.emoji)+'</span>'
+        + '</button>';
+    }).join('');
+
+    var challengeCard = '<button class="lesson-card" type="button" data-challenge="1" style="background:linear-gradient(140deg,#ff6f91,#8b5cf6)">'
+      + '<span class="lc-no">挑戰區</span>'
+      + '<span class="lc-py">綜合大挑戰</span>'
+      + '<span class="lc-tag">'+CHALLENGE.modes.length+' 種模式 · 10 至 15 題</span>'
+      + '<span class="lc-emoji">🏆</span>'
+      + '</button>';
+
+    var html = ''
+      + '<section class="hero">'
+      +   '<span class="hero-emoji">'+pic("🦆")+'</span>'
+      +   '<h1>拼音互動樂園</h1>'
+      +   '<p>跟着培正小一拼音課本，一邊玩、一邊學！16 課拼音每課有 5 種遊戲；4 個拼音專題另有 '+topicGameCount+' 種進階遊戲；挑戰區還有 '+CHALLENGE.modes.length+' 種大挑戰。</p>'
+      +   '<div class="hero-chips">'
+      +     '<span class="chip">📚 16 課 ＋ 4 專題</span>'
+      +     '<span class="chip">🎮 每課 5 種遊戲</span>'
+      +     '<span class="chip">🎵 專題每種 15 題</span>'
+      +     '<span class="chip">🏆 挑戰區 '+CHALLENGE.modes.length+' 種</span>'
+      +     '<span class="chip">🔊 音效 ＋ 朗讀</span>'
+      +   '</div>'
+      + '</section>'
+      + '<div class="section-title"><span class="bar"></span>選一課開始學習</div>'
+      + '<div class="lesson-grid">' + cards + '</div>'
+      + '<div class="section-title" style="margin-top:26px"><span class="bar"></span>拼音專題</div>'
+      + '<div class="lesson-grid">' + topicCards + '</div>'
+      + '<div class="section-title" style="margin-top:26px"><span class="bar"></span>綜合大挑戰</div>'
+      + '<div class="lesson-grid">' + challengeCard + '</div>';
+
+    var home = el("scr-home");
+    home.innerHTML = html;
+
+    home.querySelectorAll('[data-lesson]').forEach(function(b){
+      b.addEventListener('click', function(){ Sound.unlock(); Sound.click(); renderLesson(parseInt(b.getAttribute('data-lesson'),10)); });
+    });
+    home.querySelectorAll('[data-topic]').forEach(function(b){
+      b.addEventListener('click', function(){ Sound.unlock(); Sound.click(); renderTopic(parseInt(b.getAttribute('data-topic'),10)); });
+    });
+    home.querySelectorAll('[data-challenge]').forEach(function(b){
+      b.addEventListener('click', function(){ Sound.unlock(); Sound.click(); renderChallenge(); });
+    });
+  }
+
+  /* ---------- 課程頁 ---------- */
+  function lettersToneRow(letter){
+    var row = "";
+    for(var t=1;t<=4;t++){
+      row += '<button class="tone-pill" type="button" data-say="'+esc(toneify(letter,t))+'">'+esc(toneify(letter,t))+'</button>';
+    }
+    return row;
+  }
+
+  function renderLesson(id){
+    var L = getLesson(id);
+    if(!L){ renderHome(); showScreen("home"); return; }
+
+    var cardHtml = L.cards.map(function(c){
+      return '<div class="assoc" data-say="'+esc(c[2])+'">'
+        + '<div class="a-emoji">'+pic(c[1])+'</div>'
+        + '<div class="a-py">'+esc(c[0])+'</div>'
+        + '<div class="a-han">'+esc(c[2])+'</div>'
+        + '</div>';
+    }).join('');
+
+    var wordHtml = L.words.slice(0,8).map(function(w){
+      return '<div class="assoc" data-say="'+esc(w[0])+'">'
+        + '<div class="a-emoji">'+pic(w[1])+'</div>'
+        + '<div class="a-py">'+esc(toneify(w[2],w[5]))+'</div>'
+        + '<div class="a-han">'+esc(w[0])+'</div>'
+        + '</div>';
+    }).join('');
+
+    var lettersHtml = L.letters.map(function(l){
+      return '<div class="letter">'
+        + '<div class="big">'+esc(l)+'</div>'
+        + '<div class="tones">'+lettersToneRow(l)+'</div>'
+        + '</div>';
+    }).join('');
+
+    var songHtml;
+    if(L.song){
+      songHtml = '<div class="section-title" style="margin:6px 0 10px;font-size:20px"><span class="bar" style="height:24px"></span>兒歌：'+esc(L.song.name)+'</div>'
+        + L.song.lines.map(function(ln, si){
+          var sImgs = SONG_IMGS[L.id] || [];
+          var sImg = sImgs[si];
+          var zy = zhuyinHtml(ln[0], ln[1]);
+          var textHtml = zy ? zy
+            : ('<span class="s-text">'
+              +   '<span class="s-py">'+esc(renderPy(ln[0]))+'</span>'
+              +   '<span class="s-han">'+esc(ln[1])+'</span>'
+              + '</span>');
+          return '<div class="song-line" data-say="'+esc(ln[1].replace(/[，。：、！？，]/g,""))+'">'
+            + (sImg ? '<img class="s-img" src="'+sImg+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '')
+            + textHtml
+            + '</div>';
+        }).join('');
+    }else{
+      songHtml = '<div class="tipbox" style="margin-top:0"><span class="tip-emoji">🎵</span><div>這一課沒有兒歌，多讀幾遍例詞，把韻母唸得又準又順吧！</div></div>';
+    }
+
+    var modes = MODES_BY_KIND[L.kind] || ["pic2py"];
+    var modeHtml = modes.map(function(mk){
+      var m = MODE_META[mk];
+      return '<button class="mode-card" type="button" data-mode="'+mk+'" style="background:linear-gradient(140deg,'+m.theme[0]+','+m.theme[1]+')">'
+        + '<span class="mc-name">'+m.emoji+' '+esc(m.name)+'</span>'
+        + '<span class="mc-sub">'+esc(m.sub)+'</span>'
+        + '<span class="mc-count">10 題</span>'
+        + '<span class="mc-emoji">'+m.emoji+'</span>'
+        + '</button>';
+    }).join('');
+
+    var html = ''
+      + '<div class="crumb"><button class="btn ghost" type="button" id="back-home">🏠 回主頁</button></div>'
+      + '<div class="lesson-head" style="background:linear-gradient(140deg,'+L.theme[0]+','+L.theme[1]+')">'
+      +   '<div><div class="lh-no">'+esc(L.no)+'</div><h2>'+esc(L.title)+'</h2></div>'
+      +   '<span class="lh-emoji">'+pic(L.emoji)+'</span>'
+      + '</div>'
+      + '<div class="section-title"><span class="bar"></span>教學時間</div>'
+      + '<div class="tabs">'
+      +   '<button class="tab" type="button" data-tab="0" aria-pressed="true">🔤 字母卡</button>'
+      +   '<button class="tab" type="button" data-tab="1" aria-pressed="false">🖼️ 學例詞</button>'
+      +   '<button class="tab" type="button" data-tab="2" aria-pressed="false">🎵 讀兒歌</button>'
+      + '</div>'
+      + '<div class="card panel is-active" data-panel="0">'
+      +   '<div class="letter-row">'+lettersHtml+'</div>'
+      +   '<div class="tipbox"><span class="tip-emoji">💡</span><div>'+esc(L.tip)+'</div></div>'
+      + '</div>'
+      + '<div class="card panel" data-panel="1">'
+      +   '<div class="assoc-grid">'+cardHtml+'</div>'
+      +   '<div class="section-title" style="margin:22px 0 12px;font-size:20px"><span class="bar" style="height:24px"></span>更多例詞</div>'
+      +   '<div class="assoc-grid">'+wordHtml+'</div>'
+      + '</div>'
+      + '<div class="card panel" data-panel="2">'+songHtml+'</div>'
+      + '<div class="section-title"><span class="bar"></span>玩遊戲啦（5 種模式）</div>'
+      + '<div class="mode-grid">'+modeHtml+'</div>';
+
+    var scr = el("scr-lesson");
+    scr.innerHTML = html;
+    showScreen("lesson");
+
+    scr.querySelector('#back-home').addEventListener('click', function(){ Sound.click(); renderHome(); showScreen("home"); });
+
+    scr.querySelectorAll('.tab').forEach(function(tb){
+      tb.addEventListener('click', function(){
+        Sound.click();
+        var idx = tb.getAttribute('data-tab');
+        scr.querySelectorAll('.tab').forEach(function(x){ x.setAttribute('aria-pressed', x===tb ? "true":"false"); });
+        scr.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('is-active', p.getAttribute('data-panel')===idx); });
+      });
+    });
+
+    scr.querySelectorAll('[data-mode]').forEach(function(b){
+      b.addEventListener('click', function(){
+        Sound.unlock(); Sound.click();
+        var mk = b.getAttribute('data-mode');
+        startGame(buildQuestions(L, mk, Date.now()%99991 + L.id*13), {
+          title:L.no+" · "+MODE_META[mk].name, emoji:MODE_META[mk].emoji,
+          theme:MODE_META[mk].theme, lesson:L, mode:mk
+        });
+      });
+    });
+  }
+
+  /* ---------- 拼音專題 ---------- */
+  function teachDemos(list){
+    return '<div class="assoc-grid">' + list.map(function(d){
+      return '<div class="assoc" data-say="'+esc(d[0])+'">'
+        + '<div class="a-emoji">'+pic(d[2])+'</div>'
+        + '<div class="a-py">'+esc(renderPy(d[1]))+'</div>'
+        + '<div class="a-han">'+esc(d[0])+'</div>'
+        + '</div>';
+    }).join('') + '</div>';
+  }
+
+  /* 例詞卡按規律分組：每個規律一組，組內才是詞語卡 */
+  function teachDemoCards(list){
+    return '<div class="dg-cards">' + list.map(function(d){
+      return '<div class="assoc" data-say="'+esc(d[0])+'">'
+        + '<div class="a-emoji">'+pic(d[2])+'</div>'
+        + '<div class="a-py">'+esc(renderPy(d[1]))+'</div>'
+        + '<div class="a-han">'+esc(d[0])+'</div>'
+        + '</div>';
+    }).join('') + '</div>';
+  }
+  function teachDemoGroups(groups){
+    return groups.map(function(g){
+      return '<div class="demo-group">'
+        + '<div class="dg-head">'
+        +   '<span class="dg-emoji">'+g.emoji+'</span>'
+        +   '<span class="dg-rule">'+esc(g.rule)+'</span>'
+        +   '<span class="dg-out">'+esc(g.out)+'</span>'
+        + '</div>'
+        + teachDemoCards(g.demos)
+        + '</div>';
+    }).join('');
+  }
+
+  function isPyCell(s){ return /[A-Za-zɑāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(s); }
+  function teachTable(tb){
+    var head = tb[0], rows = tb.slice(1);
+    return '<div class="table-wrap"><table class="rule-table">'
+      + '<thead><tr>' + head.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('') + '</tr></thead>'
+      + '<tbody>' + rows.map(function(r){
+          return '<tr>' + r.map(function(c){ return '<td'+(isPyCell(c)?' class="py"':'')+'>'+esc(renderPy(c))+'</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
+  }
+
+  function renderTopic(id){
+    var T = getTopic(id);
+    if(!T){ renderHome(); showScreen("home"); return; }
+    var th = T.teach, teachHtml = '';
+
+    if(T.kind === "tone"){
+      teachHtml += '<div class="assoc-grid">' + th.toneCards.map(function(c){
+        return '<div class="assoc" data-say="'+esc(c[3])+'">'
+          + '<div class="a-emoji">'+pic(c[4])+'</div>'
+          + '<div class="a-py">'+esc(renderPy(c[2]))+'</div>'
+          + '<div class="a-han">'+esc(c[1])+' '+esc(c[3])+'</div>'
+          + '<div class="a-note">'+esc(c[0])+'：'+esc(c[5])+'</div>'
+          + '</div>';
+      }).join('') + '</div>';
+      teachHtml += '<div class="section-title" style="margin:22px 0 12px;font-size:20px"><span class="bar" style="height:24px"></span>標調小口訣</div>';
+      teachHtml += '<div class="rule-list">' + th.rules.map(function(r){
+        return '<div class="rule-item"><span class="rule-emoji">'+r[0]+'</span><span>'+esc(r[1])+'</span></div>';
+      }).join('') + '</div>';
+    }else{
+      teachHtml += th.blocks.map(function(b){
+        var cardsHtml = b.demoGroups ? teachDemoGroups(b.demoGroups) : teachDemos(b.demos);
+        return '<div class="teach-block">'
+          + '<div class="tb-title"><span class="tb-emoji">'+b.emoji+'</span>'+esc(b.title)+'</div>'
+          + cardsHtml
+          + (b.table ? teachTable(b.table) : '')
+          + '<div class="tb-note">'+esc(b.note)+'</div>'
+          + '</div>';
+      }).join('');
+    }
+    if(th.summaryTable){
+      teachHtml += '<div class="section-title" style="margin:24px 0 12px;font-size:20px"><span class="bar" style="height:24px"></span>'+esc(th.summaryTitle||'規律整理')+'</div>'
+                + teachTable(th.summaryTable);
+    }
+    teachHtml = '<div class="tipbox" style="margin-top:0"><span class="tip-emoji">💡</span><div>'+esc(th.lead)+'</div></div>'
+              + teachHtml
+              + '<div class="tipbox"><span class="tip-emoji">📌</span><div>'+esc(th.tip)+'</div></div>';
+
+    function sandhiCatOf(key){
+      if(key.indexOf("sandhiBu") === 0) return "「不」的變調";
+      if(key.indexOf("sandhi1") === 0) return "「一」的變調";
+      return "上聲變調";
+    }
+    function topicCard(m){
+      return '<button class="mode-card" type="button" data-tmode="'+m.key+'" style="background:linear-gradient(140deg,'+m.theme[0]+','+m.theme[1]+')">'
+        + '<span class="mc-name">'+m.emoji+' '+esc(m.name)+'</span>'
+        + '<span class="mc-sub">'+esc(m.sub)+'</span>'
+        + '<span class="mc-count">15 題</span>'
+        + '<span class="mc-emoji">'+m.emoji+'</span>'
+        + '</button>';
+    }
+    var modeHtml;
+    if(T.kind === "sandhi"){
+      var groups = [], byCat = {};
+      T.modes.forEach(function(m){
+        var c = m.cat || sandhiCatOf(m.key);
+        if(!byCat[c]){ byCat[c] = { cat:c, items:[] }; groups.push(byCat[c]); }
+        byCat[c].items.push(m);
+      });
+      modeHtml = groups.map(function(g){
+        return '<div class="mode-group">'
+          + '<div class="mode-group-title"><span class="bar"></span>'+esc(g.cat)+'<span class="mg-count">'+g.items.length+' 種模式 · 每種 15 題</span></div>'
+          + '<div class="mode-grid">'+g.items.map(topicCard).join('')+'</div>'
+          + '</div>';
+      }).join('');
+    }else{
+      modeHtml = '<div class="mode-grid">'+T.modes.map(topicCard).join('')+'</div>';
+    }
+
+    var html = ''
+      + '<div class="crumb"><button class="btn ghost" type="button" id="back-home">🏠 回主頁</button></div>'
+      + '<div class="lesson-head" style="background:linear-gradient(140deg,'+T.theme[0]+','+T.theme[1]+')">'
+      +   '<div><div class="lh-no">'+esc(T.no)+'</div><h2>'+esc(T.title)+'</h2></div>'
+      +   '<span class="lh-emoji">'+pic(T.emoji)+'</span>'
+      + '</div>'
+      + '<div class="section-title"><span class="bar"></span>教學時間（圖多字少，一看就懂）</div>'
+      + '<div class="card panel is-active">'+teachHtml+'</div>'
+      + '<div class="section-title"><span class="bar"></span>玩遊戲啦（'+T.modes.length+' 種模式 · 每種 15 題）</div>'
+      + '<div class="modes-wrap">'+modeHtml+'</div>';
+
+    var scr = el("scr-lesson");
+    scr.innerHTML = html;
+    showScreen("lesson");
+
+    scr.querySelector('#back-home').addEventListener('click', function(){ Sound.click(); renderHome(); showScreen("home"); });
+    scr.querySelectorAll('[data-tmode]').forEach(function(b){
+      b.addEventListener('click', function(){
+        Sound.unlock(); Sound.click();
+        var mk = b.getAttribute('data-tmode');
+        var mode = getTopicMode(T, mk);
+        startGame(buildTopicQuestions(mode, Date.now()%99991 + T.id*7 + mk.length + 3), {
+          title:T.no+" · "+mode.name, emoji:mode.emoji, theme:mode.theme,
+          lesson:null, topic:T, mode:mk
+        });
+      });
+    });
+  }
+
+  /* ---------- 挑戰區 ---------- */
+  function renderChallenge(){
+    var modeHtml = CHALLENGE.modes.map(function(m){
+      return '<button class="mode-card" type="button" data-cmode="'+m.key+'" style="background:linear-gradient(140deg,'+m.theme[0]+','+m.theme[1]+')">'
+        + '<span class="mc-name">'+m.emoji+' '+esc(m.name)+'</span>'
+        + '<span class="mc-sub">'+esc(m.sub)+'</span>'
+        + '<span class="mc-count">'+(m.count||10)+' 題</span>'
+        + '<span class="mc-emoji">'+m.emoji+'</span>'
+        + '</button>';
+    }).join('');
+
+    var html = ''
+      + '<div class="crumb"><button class="btn ghost" type="button" id="back-home">🏠 回主頁</button></div>'
+      + '<div class="lesson-head" style="background:linear-gradient(140deg,#ff6f91,#8b5cf6)">'
+      +   '<div><div class="lh-no">綜合練習</div><h2>🏆 挑戰區</h2></div>'
+      +   '<span class="lh-emoji">🏆</span>'
+      + '</div>'
+      + '<div class="card"><div class="tipbox" style="margin-top:0"><span class="tip-emoji">💡</span><div>'+esc(CHALLENGE.intro)+'</div></div></div>'
+      + '<div class="section-title"><span class="bar"></span>選一個挑戰</div>'
+      + '<div class="mode-grid">'+modeHtml+'</div>';
+
+    var scr = el("scr-lesson");
+    scr.innerHTML = html;
+    showScreen("lesson");
+
+    scr.querySelector('#back-home').addEventListener('click', function(){ Sound.click(); renderHome(); showScreen("home"); });
+    scr.querySelectorAll('[data-cmode]').forEach(function(b){
+      b.addEventListener('click', function(){
+        Sound.unlock(); Sound.click();
+        var key = b.getAttribute('data-cmode');
+        var mode = CHALLENGE.modes.filter(function(m){ return m.key===key; })[0];
+        startGame(buildChallengeQuestions(mode, Date.now()%99991 + (key==="confuse"?3:7)), {
+          title:"挑戰區 · "+mode.name, emoji:mode.emoji, theme:mode.theme, lesson:null, challenge:true, mode:key
+        });
+      });
+    });
+  }
+
+  /* ---------- 遊戲 ---------- */
+  var App = { qs:[], qi:0, score:0, answered:false, meta:null, marks:[] };
+
+  function startGame(qs, meta){
+    App.qs = qs; App.qi = 0; App.score = 0; App.answered = false; App.meta = meta; App.marks = [];
+    showScreen("game");
+    renderGame();
+  }
+
+  function renderGame(){
+    var meta = App.meta;
+    var html = ''
+      + '<div class="crumb"><button class="btn ghost" type="button" id="game-back">← 返回</button></div>'
+      + '<div class="game-top">'
+      +   '<div class="game-title">'+meta.emoji+' '+esc(meta.title)+'</div>'
+      +   '<div class="progress-wrap">'
+      +     '<div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>'
+      +     '<div class="progress-text" id="ptext"></div>'
+      +   '</div>'
+      +   '<div class="score-pill" id="scorepill">⭐ 0 分</div>'
+      + '</div>'
+      + '<div id="qzone"></div>';
+
+    var scr = el("scr-game");
+    scr.innerHTML = html;
+
+    scr.querySelector('#game-back').addEventListener('click', function(){
+      Sound.click();
+      if(App.meta && App.meta.topic){ renderTopic(App.meta.topic.id); }
+      else if(App.meta && App.meta.lesson){ renderLesson(App.meta.lesson.id); }
+      else if(App.meta && App.meta.challenge){ renderChallenge(); }
+      else { renderHome(); showScreen("home"); }
+    });
+
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    var q = App.qs[App.qi];
+    var zone = el("qzone");
+    if(!q){ renderResult(); return; }
+
+    var stemHtml = "";
+    var hint = "";
+
+    if(q.kind === "pic2py"){
+      hint = "看圖，選出正確的拼音：";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-han">'+esc(q.stem.han)+'</div>';
+    }else if(q.kind === "final" || q.kind === "initial"){
+      hint = (q.kind === "final") ? "看看這個字，它的韻母是甚麼？" : "看看這個字，它的聲母是甚麼？";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-han">'+esc(q.stem.han)+'</div>';
+    }else if(q.kind === "blend"){
+      hint = "把下面的聲母和韻母拼起來，選出正確的音節：";
+      stemHtml = '<div class="q-blend">'
+        + '<span class="blend-chip">'+esc(q.stem.init||"∅")+'</span>'
+        + '<span class="blend-op">＋</span>'
+        + '<span class="blend-chip">'+esc(q.stem.fin)+'</span>'
+        + '<span class="blend-op">＋</span>'
+        + '<span class="blend-chip" style="color:#8b5cf6;border-color:#d8c8ff">'+esc(TONE_NAME[q.stem.tone])+'</span>'
+        + '</div>';
+    }else if(q.kind === "tone"){
+      hint = "這個字讀第幾聲？選出正確的聲調：";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-han">'+esc(q.stem.han)+'</div>'
+        + '<div class="q-py" style="font-size:clamp(26px,5vw,44px);color:#8b5cf6">'+esc(q.stem.base)+' ?</div>';
+    }else if(q.kind === "whole"){
+      hint = "選出正確的整體認讀音節：";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-han">'+esc(q.stem.han)+'</div>';
+    }else if(q.kind === "pinyin2han"){
+      hint = "讀一讀拼音，選出正確的字：";
+      stemHtml = '<div class="q-py" style="font-size:clamp(54px,11vw,108px)">'+esc(q.stem.py)+'</div>';
+    }else if(q.kind === "spell"){
+      hint = "哪一個拼音寫法才正確？";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-han">'+esc(q.stem.han)+'</div>';
+    }else if(q.kind === "word2py"){
+      hint = "讀一讀這個詞語，選出正確的拼音：";
+      stemHtml = '<div class="q-word">'+esc(q.stem.han)+'</div>';
+    }else if(q.kind === "tone2"){
+      hint = "讀一讀這個詞語，它的聲調順序是？（ˉ一聲　ˊ二聲　ˇ三聲　ˋ四聲）";
+      stemHtml = '<div class="q-word">'+esc(q.stem.han)+'</div>';
+    }else if(q.kind === "umlaut2"){
+      hint = "聲母碰上這個韻母，拼出來的音節該怎麼寫？";
+      stemHtml = '<div class="q-blend">'
+        + '<span class="blend-chip">'+esc(q.stem.init||"∅")+'</span>'
+        + '<span class="blend-op">＋</span>'
+        + '<span class="blend-chip">'+esc(q.stem.fin)+'</span>'
+        + '</div>';
+    }else if(q.kind === "tonePlace"){
+      hint = "聲調符號要標在哪一個字母上？";
+      stemHtml = '<div class="q-py q-letters">'+esc(q.stem.base)+'</div>';
+    }else if(q.kind === "toneName"){
+      hint = "這一個音節讀第幾聲？";
+      stemHtml = '<div class="q-py">'+esc(q.stem.py)+'</div>';
+    }else if(q.kind === "toneOrder"){
+      hint = "三個字連在一起，它們的聲調順序是？";
+      stemHtml = '<div class="q-chars">'+q.stem.chars.map(function(c){ return '<span class="q-char">'+esc(c)+'</span>'; }).join('')+'</div>';
+    }else if(q.kind === "sandhi3" || q.kind === "sandhi1" || q.kind === "sandhiBu"){
+      hint = (q.kind === "sandhi3") ? "這個詞語的第一個上聲字，要怎麼讀？"
+           : (q.kind === "sandhi1") ? "「一」在這一個詞語中讀甚麼？"
+           : "「不」在這一個詞語中讀甚麼？";
+      stemHtml = '<div class="q-word">'+esc(q.stem.word)+'</div>'
+        + (q.stem.base ? '<div class="q-py" style="font-size:clamp(18px,3.6vw,30px);color:#5a6785;letter-spacing:1px;margin-top:6px">'+esc(q.stem.base)+'</div>' : '');
+    }else if(q.kind === "sandhiRead"){
+      hint = "這個詞語變調後，正確的讀音是？";
+      stemHtml = '<div class="q-word">'+esc(q.stem.word)+'</div>'
+        + '<div class="q-py" style="font-size:clamp(18px,3.6vw,30px);color:#5a6785;letter-spacing:1px;margin-top:6px">'+esc(q.stem.base)+'</div>';
+    }else if(q.kind === "sandhiRule"){
+      hint = "這個詞語的音變，符合哪一條規律？";
+      stemHtml = '<div class="q-word">'+esc(q.stem.word)+'</div>';
+    }else if(q.kind === "erhuaMake"){
+      hint = "兒化以後，這一個詞語怎麼讀？";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-word">'+esc(q.stem.word)+'</div>';
+    }else if(q.kind === "erhuaTail"){
+      hint = "兒化以後，哪一個韻尾不見了？";
+      stemHtml = '<div class="q-word">'+esc(q.stem.word)+'</div>'
+        + '<div class="q-py" style="font-size:clamp(18px,3.6vw,30px);color:#5a6785;letter-spacing:1px">'+esc(q.stem.before)+' → '+esc(q.stem.after)+'</div>';
+    }else if(q.kind === "erhuaMatch"){
+      hint = "這一個兒化音節，是哪一個詞語？";
+      stemHtml = '<div class="q-py">'+esc(q.stem.sy)+'</div>';
+    }else if(q.kind === "neutralPy"){
+      hint = "這一個詞語的拼音要怎麼寫？（輕聲不標調）";
+      stemHtml = '<div class="q-word">'+esc(q.stem.word)+'</div>';
+    }else if(q.kind === "neutralSort"){
+      hint = "這一個輕聲詞屬於哪一類？";
+      stemHtml = '<div class="q-word">'+esc(q.stem.word)+'</div>';
+    }else if(q.kind === "neutralWhich"){
+      hint = "哪一個字要讀輕聲？";
+      stemHtml = '<div class="q-chars">'+q.stem.chars.map(function(c){ return '<span class="q-char">'+esc(c)+'</span>'; }).join('')+'</div>';
+    }else{
+      hint = "選出正確的答案：";
+      stemHtml = '<div class="q-emoji">'+pic(q.stem.emoji)+'</div><div class="q-han">'+esc(q.stem.han)+'</div>';
+    }
+
+    var optsHtml = q.options.map(function(o,i){
+      var lg = (o.label && o.label.length > 6) ? ' option-lg' : '';
+      return '<button class="option'+lg+'" type="button" data-opt="'+i+'">'
+        + '<span>'+esc(o.label)+'</span>'
+        + (o.sub ? '<span class="opt-sub">'+esc(o.sub)+'</span>' : '')
+        + '</button>';
+    }).join('');
+
+    zone.innerHTML = ''
+      + '<div class="qcard">'
+      +   '<div class="q-hint">'+hint+'</div>'
+      +   '<div class="q-main">'+stemHtml+'</div>'
+      +   (q.noSay ? '' : '<div class="mt-16"><button class="btn ghost" type="button" id="btn-say">🔊 聽一聽</button></div>')
+      + '</div>'
+      + '<div class="options" id="opts">'+optsHtml+'</div>'
+      + '<div class="feedback" id="fb"></div>';
+
+    updateProgress();
+
+    var sayBtn = zone.querySelector('#btn-say');
+    if(sayBtn){ sayBtn.addEventListener('click', function(){ Sound.click(); Speech.speak(q.say || q.stem.han); }); }
+    zone.querySelectorAll('[data-opt]').forEach(function(b){
+      b.addEventListener('click', function(){ chooseOption(parseInt(b.getAttribute('data-opt'),10)); });
+    });
+  }
+
+  function updateProgress(){
+    var n = App.qs.length;
+    var cur = Math.min(App.qi, n);
+    var pct = n ? Math.round(cur/n*100) : 0;
+    var fill = el("pfill"), text = el("ptext"), pill = el("scorepill");
+    if(fill) fill.style.width = pct + "%";
+    if(text) text.textContent = "第 " + Math.min(App.qi+1, n) + " / " + n + " 題";
+    if(pill) pill.textContent = "⭐ " + App.score + " 分";
+  }
+
+  function chooseOption(idx){
+    if(App.answered) return;
+    App.answered = true;
+    var q = App.qs[App.qi];
+    var ok = (idx === q.correctIndex);
+
+    var opts = el("opts").querySelectorAll('.option');
+    opts.forEach(function(b,i){
+      b.disabled = true;
+      if(i === q.correctIndex) b.classList.add('is-correct');
+      else if(i === idx) b.classList.add('is-wrong');
+      else b.classList.add('is-dim');
+    });
+
+    if(ok){ App.score += 10; Sound.correct(); Speech.speak(q.say || ""); }
+    else { Sound.wrong(); }
+    App.marks.push(ok ? 1 : 0);
+
+    var fb = el("fb");
+    fb.className = "feedback show " + (ok ? "ok" : "no");
+    fb.innerHTML = ''
+      + '<div class="fb-head"><span class="fb-emoji">'+(ok?"🎉":"💪")+'</span>'+(ok?"答對了！太厲害！":"再想想，正確答案是 "+esc(q.options[q.correctIndex].label))+'</div>'
+      + '<div class="fb-body">'+esc(q.explain)+'</div>'
+      + '<div class="fb-actions"><button class="btn '+(ok?"green":"blue")+'" type="button" id="btn-next">'+(App.qi === App.qs.length-1 ? "看看成績 →" : "下一題 →")+'</button></div>';
+
+    fb.querySelector('#btn-next').addEventListener('click', function(){
+      Sound.click();
+      App.qi += 1;
+      App.answered = false;
+      if(App.qi >= App.qs.length){ renderResult(); }
+      else { renderQuestion(); }
+    });
+
+    updateProgress();
+    var pill = el("scorepill"); if(pill) pill.textContent = "⭐ " + App.score + " 分";
+  }
+
+  function renderResult(){
+    var total = App.qs.length;
+    var right = App.marks.filter(function(x){ return x===1; }).length;
+    var rate = total ? right/total : 0;
+    var stars = rate >= 0.9 ? 3 : rate >= 0.6 ? 2 : 1;
+    var starStr = "";
+    for(var i=0;i<3;i++){ starStr += (i<stars ? "⭐" : "☆"); }
+    var emoji = rate >= 0.9 ? "🏆" : rate >= 0.6 ? "🎉" : "🌱";
+    var msg = rate >= 0.9 ? "太棒了！你已經很熟練啦！" : rate >= 0.6 ? "做得不錯，再練習一次會更好！" : "別灰心，多讀幾遍再來挑戰！";
+
+    if(rate >= 0.6) Sound.win(); else Sound.cheer();
+
+    var zone = el("qzone");
+    zone.innerHTML = ''
+      + '<div class="result">'
+      +   '<div class="r-emoji">'+emoji+'</div>'
+      +   '<div class="stars">'+starStr+'</div>'
+      +   '<h3>完成挑戰！</h3>'
+      +   '<div class="r-score">答對 '+right+' / '+total+' 題　⭐ '+App.score+' 分</div>'
+      +   '<div class="r-msg">'+msg+'</div>'
+      +   '<div class="mode-grid" style="max-width:560px;margin:0 auto">'
+      +     '<button class="btn blue" type="button" id="again">🔁 再玩一次</button>'
+      +     '<button class="btn ghost" type="button" id="tohome">🏠 回主頁</button>'
+      +   '</div>'
+      + '</div>';
+
+    el("ptext").textContent = "完成！";
+    el("pfill").style.width = "100%";
+
+    zone.querySelector('#again').addEventListener('click', function(){
+      Sound.click();
+      if(App.meta.topic){
+        startGame(buildTopicQuestions(getTopicMode(App.meta.topic, App.meta.mode), Date.now()%99991 + 13), App.meta);
+      }else if(App.meta.lesson){
+        startGame(buildQuestions(App.meta.lesson, App.meta.mode, Date.now()%99991 + 5), App.meta);
+      }else{
+        var mode = CHALLENGE.modes.filter(function(m){ return m.key===App.meta.mode; })[0];
+        startGame(buildChallengeQuestions(mode, Date.now()%99991 + 9), App.meta);
+      }
+    });
+    zone.querySelector('#tohome').addEventListener('click', function(){ Sound.click(); renderHome(); showScreen("home"); });
+  }
+
+  /* ---------- 初始化 ---------- */
+  function init(){
+    renderHome();
+    showScreen("home");
+
+    el("btn-home").addEventListener('click', function(){
+      Sound.click();
+      var onHome = el("scr-home").classList.contains("is-active");
+      if(!onHome){
+        if(App.meta && App.meta.topic){ renderTopic(App.meta.topic.id); }
+        else if(App.meta && App.meta.lesson){ renderLesson(App.meta.lesson.id); }
+        else { renderHome(); showScreen("home"); }
+        toast("已回到主頁 🏠");
+      }else{
+        renderHome(); showScreen("home");
+        toast("這裏就是主頁 🏠");
+      }
+    });
+
+    /* 點擊圖卡／兒歌即朗讀（事件委派，只綁一次） */
+    document.addEventListener('click', function(e){
+      var target = e.target && e.target.closest ? e.target.closest('[data-say]') : null;
+      if(target){
+        var s = target.getAttribute('data-say');
+        if(s){ Sound.click(); Speech.speak(s); }
+      }
+    });
+
+    var sb = el("btn-sound");
+    sb.addEventListener('click', function(){
+      var on = !Sound.isOn();
+      Sound.setOn(on);
+      sb.setAttribute('aria-pressed', on ? "true":"false");
+      sb.textContent = on ? "🔊 音效" : "🔇 靜音";
+      if(on) Sound.click();
+      toast(on ? "音效已開" : "音效已關");
+    });
+
+    /* 首次互動時解鎖音效 */
+    var unlock = function(){ Sound.unlock(); document.removeEventListener('pointerdown', unlock); document.removeEventListener('keydown', unlock); };
+    document.addEventListener('pointerdown', unlock);
+    document.addEventListener('keydown', unlock);
+
+    /* 供自動化測試使用的掛鉤（正常使用時不會啟用） */
+    if(typeof window !== "undefined" && window.__PY_DEBUG){
+      window.__PY = {
+        buildQuestions:buildQuestions, buildChallengeQuestions:buildChallengeQuestions,
+        buildTopicQuestions:buildTopicQuestions, TOPICS:TOPICS,
+        getTopic:getTopic, getTopicMode:getTopicMode,
+        LESSONS:LESSONS, MODES_BY_KIND:MODES_BY_KIND, MODE_META:MODE_META,
+        CHALLENGE:CHALLENGE, toneify:toneify, toneifyAt:toneifyAt, renderPy:renderPy,
+        altVowelIndex:altVowelIndex, umlautBaseSwap:umlautBaseSwap
+      };
+    }
+  }
+
+  if(document.readyState === "loading"){ document.addEventListener('DOMContentLoaded', init); }
+  else { init(); }
+})();
+
+</script>
+</body>
+</html>
