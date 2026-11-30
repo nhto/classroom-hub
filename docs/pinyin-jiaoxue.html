@@ -2227,7 +2227,7 @@ function picFail(img){
           ? "ü 碰上 j、q、x、y 要去掉兩點，寫成 u。"
           : "ü 在 n、l 後面要保留兩點，不能寫成 u。";
         qs.push({
-          stem:{init:ini, fin:ub, py:ok},
+          stem:{init:ini, fin:ub, py:ok, word:word},
           options: ustr.map(function(s){ return {label:s, sub:""}; }),
           correctIndex: ustr.indexOf(ok),
           explain: "「"+word+"」讀 "+ok+"。"+note,
@@ -2945,7 +2945,8 @@ function picFail(img){
         + '<span class="blend-chip">'+esc(q.stem.init||"∅")+'</span>'
         + '<span class="blend-op">＋</span>'
         + '<span class="blend-chip">'+esc(q.stem.fin)+'</span>'
-        + '</div>';
+        + '</div>'
+        + (q.stem.word ? '<div class="q-han" style="font-size:clamp(40px,7vw,82px);margin-top:10px">'+esc(q.stem.word)+'</div>' : '');
     }else if(q.kind === "tonePlace"){
       hint = "聲調符號要標在哪一個字母上？";
       stemHtml = '<div class="q-py q-letters">'+esc(q.stem.base)+'</div>';
